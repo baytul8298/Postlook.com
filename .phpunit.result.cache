@@ -1,0 +1,1 @@
+{"version":2,"defects":{"Tests\\Feature\\ExampleTest::testBasicTest":7,"Tests\\Feature\\ExampleTest::test_laravel_health_endpoint_is_available":7},"times":{"Tests\\Unit\\ExampleTest::testBasicTest":0.01,"Tests\\Feature\\ExampleTest::testBasicTest":0.367,"Tests\\Feature\\ExampleTest::test_laravel_health_endpoint_is_available":0.008}}

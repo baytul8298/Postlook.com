@@ -1,0 +1,23 @@
+/*your custom css goes here*/
+<<<<<<< HEAD
+@media (min-width: 1500px)
+.container {
+    max-width: 1600px;
+}
+
+@media (min-width: 1200px)
+.container, .container-lg, .container-md, .container-sm, .container-xl {
+    max-width: 1300px;
+=======
+@media (min-width: 1500px){
+.container {
+    max-width: 1600px;
+}
+}
+
+@media (min-width: 1200px){
+.container, .container-lg, .container-md, .container-sm, .container-xl {
+    max-width: 1600px;
+}
+>>>>>>> 2133d7ea2f4a81779a2741bc4efad5d53f1d93f3
+}
