@@ -138,6 +138,5 @@ class AizUploadController extends Controller
             flash('File does not exist!')->error();
             return back();
         }
-
     }
 }

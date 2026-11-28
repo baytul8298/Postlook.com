@@ -24,25 +24,30 @@
 </div>
 <div class="">
     @if (count($products) > 0)
-        <div class="px-2 py-1 text-uppercase fs-10 text-right text-muted bg-soft-secondary">{{translate('Products')}}</div>
-        <ul class="list-group list-group-raw">
+        <ul class="list-group list-group-raw mb-0">
             @foreach ($products as $key => $product)
-                <li class="list-group-item">
-                    <a class="text-reset" href="{{ route('product', $product->slug) }}">
-                        <div class="d-flex search-product align-items-center">
-                            <div class="mr-3">
-                                <img class="size-40px img-fit rounded" src="{{ uploaded_asset($product->thumbnail_img) }}">
+                <li class="list-group-item border-0 px-3 py-2" style="border-bottom: 1px solid #f4f2ed !important;">
+                    <a class="text-reset d-block" href="javascript:void(0);" onclick="closeSearchModal(); showAddToCartModal({{ $product->id }});">
+                        <div class="d-flex search-product align-items-center" style="gap: 12px;">
+                            <div class="flex-shrink-0">
+                                <img class="img-fit rounded"
+                                     src="{{ uploaded_asset($product->thumbnail_img) }}"
+                                     style="width: 44px; height: 48px; object-fit: cover; background: #f4f1ea;"
+                                     onerror="this.onerror=null;this.src='{{ static_asset('assets/img/placeholder.jpg') }}';">
                             </div>
                             <div class="flex-grow-1 overflow--hidden minw-0">
-                                <div class="product-name text-truncate fs-14 mb-5px">
-                                    {{  $product->getTranslation('name')  }}
+                                <div class="product-name text-truncate fs-14 fw-600 text-dark">
+                                    {{ $product->getTranslation('name') }}
                                 </div>
-                                <div class="">
-                                    @if(home_base_price($product->id) != home_discounted_base_price($product->id))
-                                        <del class="opacity-60 fs-15">{{ home_base_price($product->id) }}</del>
-                                    @endif
-                                    <span class="fw-600 fs-16 text-primary">{{ home_discounted_base_price($product->id) }}</span>
+                                <div class="text-truncate fs-12 text-muted">
+                                    {{ $product->getTranslation('subtitle') ?: ($product->fabric_composition ?: optional($product->category)->getTranslation('name')) }}
                                 </div>
+                            </div>
+                            <div class="text-right flex-shrink-0 pl-2">
+                                <span class="fw-600 fs-14 text-dark">{{ home_discounted_base_price($product->id) }}</span>
+                                @if(home_base_price($product->id) != home_discounted_base_price($product->id))
+                                    <del class="d-block opacity-60 fs-11">{{ home_base_price($product->id) }}</del>
+                                @endif
                             </div>
                         </div>
                     </a>

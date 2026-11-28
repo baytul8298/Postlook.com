@@ -434,11 +434,23 @@ class HomeController extends Controller
 
     public function ajax_search(Request $request)
     {
+        $query = trim((string) $request->search);
         $keywords = array();
-        $products = Product::where('published', 1)->where('tags', 'like', '%'.$request->search.'%')->orderBy('product_sl', 'asc')->get();
-        foreach ($products as $key => $product) {
+        $categories = collect();
+        $shops = collect();
+
+        if ($query === '') {
+            $products = filter_products(Product::where('published', 1))->orderBy('product_sl', 'asc')->get()->take(6);
+            if ($products->count() > 0) {
+                return view('frontend.partials.search_content', compact('products', 'categories', 'keywords', 'shops'));
+            }
+            return '0';
+        }
+
+        $taggedProducts = Product::where('published', 1)->where('tags', 'like', '%'.$query.'%')->orderBy('product_sl', 'asc')->get();
+        foreach ($taggedProducts as $key => $product) {
             foreach (explode(',',$product->tags) as $key => $tag) {
-                if(stripos($tag, $request->search) !== false){
+                if(stripos($tag, $query) !== false){
                     if(sizeof($keywords) > 5){
                         break;
                     }
@@ -451,11 +463,11 @@ class HomeController extends Controller
             }
         }
 
-        $products = filter_products(Product::where('published', 1)->where('name', 'like', '%'.$request->search.'%'))->orderBy('product_sl', 'asc')->get()->take(3);
+        $products = filter_products(Product::where('published', 1)->where('name', 'like', '%'.$query.'%'))->orderBy('product_sl', 'asc')->get()->take(8);
 
-        $categories = Category::where('name', 'like', '%'.$request->search.'%')->orderBy('category_sl', 'asc')->get()->take(3);
+        $categories = Category::where('name', 'like', '%'.$query.'%')->orderBy('category_sl', 'asc')->get()->take(3);
 
-        $shops = Shop::whereIn('user_id', verified_sellers_id())->where('name', 'like', '%'.$request->search.'%')->get()->take(3);
+        $shops = Shop::whereIn('user_id', verified_sellers_id())->where('name', 'like', '%'.$query.'%')->get()->take(3);
 
         if(sizeof($keywords)>0 || sizeof($categories)>0 || sizeof($products)>0 || sizeof($shops) >0){
             return view('frontend.partials.search_content', compact('products', 'categories', 'keywords', 'shops'));
@@ -827,12 +839,17 @@ class HomeController extends Controller
         $str = '';
         $quantity = 0;
 
+        $colorName = null;
         if($request->has('color')){
             $data['color'] = $request['color'];
-            $str = Color::where('code', $request['color'])->first()->name;
+            $colorName = optional(Color::where('code', $request['color'])->first())->name;
+            $str = $colorName;
         }
 
-        if(json_decode(Product::find($request->id)->choice_options) != null){
+        if ($request->filled('selected_size')) {
+            $sizeVal = str_replace(' ', '', $request->selected_size);
+            $str = $str != null ? $str.'-'.$sizeVal : $sizeVal;
+        } elseif(json_decode(Product::find($request->id)->choice_options) != null){
             foreach (json_decode(Product::find($request->id)->choice_options) as $key => $choice) {
                 if($str != null){
                     $str .= '-'.str_replace(' ', '', $request['attribute_id_'.$choice->attribute_id]);
@@ -848,6 +865,11 @@ class HomeController extends Controller
         $variantImage = null;
         if($str != null && $product->variant_product){
             $product_stock = $product->stocks->where('variant', $str)->first();
+            if (!$product_stock && $request->filled('selected_size')) {
+                $product_stock = $colorName
+                    ? $product->stocks->first(fn ($s) => str_starts_with((string) $s->variant, $colorName.'-') || $s->variant === $colorName)
+                    : $product->stocks->first();
+            }
             if ($product_stock) {
                 $price = $product_stock->price;
                 $quantity = $product_stock->qty;

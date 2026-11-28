@@ -243,32 +243,98 @@
                                 <input type="hidden" name="id" value="{{ $detailedProduct->id }}">
 
                                 @if ($detailedProduct->choice_options != null)
-                                    @foreach (json_decode($detailedProduct->choice_options) as $key => $choice)
+                                    @php
+                                        $pdChoices = json_decode($detailedProduct->choice_options ?? '[]') ?: [];
+                                        $isSinglePerAttr = count($pdChoices) > 1 && collect($pdChoices)->every(fn($c) => count($c->values ?? []) === 1);
+                                    @endphp
 
-                                    <div class="row no-gutters">
-                                        <div class="col-2">
-                                            <div class="opacity-50 mt-2 ">{{ \App\Attribute::find($choice->attribute_id)->getTranslation('name') }}:</div>
-                                        </div>
-                                        <div class="col-10">
-                                            <div class="aiz-radio-inline">
-                                                @foreach ($choice->values as $key => $value)
-                                                <label class="aiz-megabox pl-0 mr-2">
-                                                    <input
-                                                        type="radio"
-                                                        name="attribute_id_{{ $choice->attribute_id }}"
-                                                        value="{{ $value }}"
-                                                        @if($key == 0) checked @endif
-                                                    >
-                                                    <span class="aiz-megabox-elem rounded d-flex align-items-center justify-content-center py-2 px-3 mb-2">
-                                                        {{ $value }}
-                                                    </span>
-                                                </label>
+                                    @if ($isSinglePerAttr)
+                                        @php $flatSizes = collect($pdChoices)->flatMap(fn($c) => $c->values ?? [])->values(); @endphp
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="aura-eyebrow">{{ translate('Select Size') }}</span>
+                                                @if($detailedProduct->sizeGuide)
+                                                    <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#pd-size-guide-box').toggleClass('d-none')">
+                                                        {{ translate('Size & Fit Guide') }}
+                                                    </a>
+                                                @endif
+                                            </div>
+                                            <div class="d-flex flex-wrap" style="gap: 8px;">
+                                                @foreach ($flatSizes as $key => $value)
+                                                    <label class="aura-qv-size-label mb-0">
+                                                        <input
+                                                            type="radio"
+                                                            class="d-none"
+                                                            name="selected_size"
+                                                            value="{{ $value }}"
+                                                            @if($key == 0) checked @endif
+                                                        >
+                                                        <span class="aura-qv-size-box">{{ $value }}</span>
+                                                    </label>
                                                 @endforeach
                                             </div>
                                         </div>
-                                    </div>
+                                    @else
+                                        @foreach ($pdChoices as $choice)
+                                            @php $attr = \App\Attribute::find($choice->attribute_id); @endphp
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="aura-eyebrow">{{ translate('Select') }} {{ optional($attr)->getTranslation('name') }}</span>
+                                                    @if($detailedProduct->sizeGuide && ($loop->first || strtolower(optional($attr)->name) === 'size'))
+                                                        <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#pd-size-guide-box').toggleClass('d-none')">
+                                                            {{ translate('Size & Fit Guide') }}
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                                <div class="d-flex flex-wrap" style="gap: 8px;">
+                                                    @foreach ($choice->values as $key => $value)
+                                                        <label class="aura-qv-size-label mb-0">
+                                                            <input
+                                                                type="radio"
+                                                                class="d-none"
+                                                                name="attribute_id_{{ $choice->attribute_id }}"
+                                                                value="{{ $value }}"
+                                                                @if($key == 0) checked @endif
+                                                            >
+                                                            <span class="aura-qv-size-box">{{ $value }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    @endif
 
-                                    @endforeach
+                                    @if($detailedProduct->sizeGuide)
+                                        <div id="pd-size-guide-box" class="d-none border rounded p-3 mb-3 bg-light">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong class="fs-12 text-uppercase">{{ $detailedProduct->sizeGuide->name }} ({{ strtoupper($detailedProduct->sizeGuide->unit) }})</strong>
+                                                <button type="button" class="close fs-16" onclick="$('#pd-size-guide-box').addClass('d-none')">&times;</button>
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-bordered mb-1 fs-12 bg-white">
+                                                    <thead>
+                                                        <tr>
+                                                            @foreach($detailedProduct->sizeGuide->columns_json ?? [] as $col)
+                                                                <th>{{ $col }}</th>
+                                                            @endforeach
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($detailedProduct->sizeGuide->rows_json ?? [] as $row)
+                                                            <tr>
+                                                                @foreach($row as $cell)
+                                                                    <td>{{ $cell }}</td>
+                                                                @endforeach
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            @if($detailedProduct->sizeGuide->fit_note)
+                                                <small class="text-muted">{{ $detailedProduct->sizeGuide->fit_note }}</small>
+                                            @endif
+                                        </div>
+                                    @endif
                                 @endif
 
                                 @if (count(json_decode($detailedProduct->colors)) > 0)

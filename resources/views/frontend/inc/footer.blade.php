@@ -4,7 +4,7 @@
             <div class="col-lg-4 mb-4 mb-lg-0 pr-lg-5">
                 <a href="{{ route('home') }}" class="d-inline-block mb-3 text-decoration-none">
                     @if(get_setting('footer_logo') != null)
-                        <img src="{{ uploaded_asset(get_setting('footer_logo')) }}" alt="{{ env('APP_NAME') }}" class="mw-100 h-35px">
+                        <img src="{{ uploaded_asset(get_setting('footer_logo')) }}" alt="{{ env('APP_NAME') }}" class="mw-100 h-80px" style="transform: scale(1.3); transform-origin: left center;">
                     @else
                         <span class="aura-brand-wordmark text-white">AURA</span>
                     @endif

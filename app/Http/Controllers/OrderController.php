@@ -310,14 +310,35 @@ class OrderController extends Controller
 
                 if($product_variation != null){
                     $product_stock = $product->stocks->where('variant', $product_variation)->first();
-                    if($cartItem['quantity'] > $product_stock->qty){
-                        flash(translate('The requested quantity is not available for ').$product->getTranslation('name'))->warning();
-                        $order->delete();
-                        return redirect()->route('cart')->send();
+                    if (!$product_stock) {
+                        $colorPrefix = explode('-', (string) $product_variation)[0];
+                        $product_stock = $product->stocks->first(fn ($s) => $colorPrefix !== '' && (str_starts_with((string) $s->variant, $colorPrefix.'-') || $s->variant === $colorPrefix));
+                        if (!$product_stock) {
+                            $product_stock = $product->stocks->first();
+                        }
+                    }
+
+                    if ($product_stock) {
+                        if($cartItem['quantity'] > $product_stock->qty){
+                            flash(translate('The requested quantity is not available for ').$product->getTranslation('name'))->warning();
+                            $order->delete();
+                            return redirect()->route('cart')->send();
+                        }
+                        else {
+                            $product_stock->qty -= $cartItem['quantity'];
+                            $product_stock->save();
+                        }
                     }
                     else {
-                        $product_stock->qty -= $cartItem['quantity'];
-                        $product_stock->save();
+                        if ($cartItem['quantity'] > $product->current_stock) {
+                            flash(translate('The requested quantity is not available for ').$product->getTranslation('name'))->warning();
+                            $order->delete();
+                            return redirect()->route('cart')->send();
+                        }
+                        else {
+                            $product->current_stock -= $cartItem['quantity'];
+                            $product->save();
+                        }
                     }
                 }
                 else {

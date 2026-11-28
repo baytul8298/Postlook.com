@@ -101,7 +101,7 @@
             margin: 5px 0px;
             box-sizing: border-box;
             border: 1px solid #ccc;
-            font-size: 18px !important;
+            font-size: 12px !important;
             font-weight: 300
         }
 
@@ -261,6 +261,37 @@
 
     </div>
 
+    <!-- Spotlight Search Modal -->
+    <div id="aura-search-modal" class="d-none" style="position: fixed; inset: 0; z-index: 9999; background: rgba(20, 20, 20, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: 72px 16px 24px; overflow-y: auto;">
+        <div id="aura-search-dialog" class="mx-auto bg-white shadow-lg" style="max-width: 640px; width: 100%; border-radius: 6px; overflow: hidden; border: 1px solid #e9e6df;">
+            <form action="<?php echo e(route('search')); ?>" method="GET" class="m-0">
+                <div class="d-flex align-items-center px-3 py-2" style="border-bottom: 1px solid #efece6; gap: 10px;">
+                    <i class="las la-search fs-18" style="color: #888;"></i>
+                    <input type="text"
+                           class="form-control border-0 shadow-none px-0 fs-14 bg-transparent"
+                           id="search"
+                           name="q"
+                           placeholder="<?php echo e(translate('Search garments, fibers, styles (e.g. trench, cashmere, wool)...')); ?>"
+                           autocomplete="off"
+                           style="height: 38px;">
+                    <button type="button"
+                            onclick="closeSearchModal()"
+                            class="btn btn-sm bg-white text-uppercase fw-600"
+                            style="font-size: 10px; letter-spacing: 0.08em; color: #666; border: 1px solid #e0ddd7; border-radius: 3px; padding: 3px 8px;">
+                        ESC
+                    </button>
+                </div>
+            </form>
+            <div class="typed-search-box position-relative bg-white" style="max-height: 420px; overflow-y: auto;">
+                <div class="search-preloader d-none py-4 text-center">
+                    <div class="dot-loader"><div></div><div></div><div></div></div>
+                </div>
+                <div class="search-nothing d-none p-4 text-center fs-14 text-muted"></div>
+                <div id="search-content" class="text-left"></div>
+            </div>
+        </div>
+    </div>
+
     <?php if(get_setting('show_cookies_agreement') == 'on'): ?>
         <div class="aiz-cookie-alert shadow-xl">
             <div class="p-3 bg-dark rounded">
@@ -370,40 +401,59 @@
             }
         });
 
-        $('#search').on('keyup', function(){
-            search();
+        function openSearchModal(){
+            $('#aura-search-modal').removeClass('d-none');
+            $('body').addClass('overflow-hidden');
+            setTimeout(function(){
+                $('#search').trigger('focus');
+            }, 50);
+            if($('#search-content').children().length === 0){
+                search();
+            }
+        }
+
+        function closeSearchModal(){
+            $('#aura-search-modal').addClass('d-none');
+            $('body').removeClass('overflow-hidden typed-search-box-shown');
+        }
+
+        $('#aura-search-modal').on('click', function(e){
+            if(e.target === this){
+                closeSearchModal();
+            }
         });
 
-        $('#search').on('focus', function(){
-            search();
+        $(document).on('keydown', function(e){
+            if(e.key === 'Escape' && !$('#aura-search-modal').hasClass('d-none')){
+                closeSearchModal();
+            }
+        });
+
+        var searchTimer = null;
+        $('#search').on('keyup', function(){
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function(){
+                search();
+            }, 180);
         });
 
         function search(){
-            var searchKey = $('#search').val();
-            if(searchKey.length > 0){
-                $('body').addClass("typed-search-box-shown");
+            var searchKey = ($('#search').val() || '').trim();
+            $('body').addClass("typed-search-box-shown");
+            $('.typed-search-box').removeClass('d-none');
+            $('.search-preloader').removeClass('d-none');
 
-                $('.typed-search-box').removeClass('d-none');
-                $('.search-preloader').removeClass('d-none');
-                $.post('<?php echo e(route('search.ajax')); ?>', { _token: AIZ.data.csrf, search:searchKey}, function(data){
-                    if(data == '0'){
-                        // $('.typed-search-box').addClass('d-none');
-                        $('#search-content').html(null);
-                        $('.typed-search-box .search-nothing').removeClass('d-none').html('Sorry, nothing found for <strong>"'+searchKey+'"</strong>');
-                        $('.search-preloader').addClass('d-none');
-
-                    }
-                    else{
-                        $('.typed-search-box .search-nothing').addClass('d-none').html(null);
-                        $('#search-content').html(data);
-                        $('.search-preloader').addClass('d-none');
-                    }
-                });
-            }
-            else {
-                $('.typed-search-box').addClass('d-none');
-                $('body').removeClass("typed-search-box-shown");
-            }
+            $.post('<?php echo e(route('search.ajax')); ?>', { _token: AIZ.data.csrf, search: searchKey }, function(data){
+                if(data == '0'){
+                    $('#search-content').html(null);
+                    $('.typed-search-box .search-nothing').removeClass('d-none').html('Sorry, nothing found for <strong>"'+ $('<div>').text(searchKey).html() +'"</strong>');
+                }
+                else{
+                    $('.typed-search-box .search-nothing').addClass('d-none').html(null);
+                    $('#search-content').html(data);
+                }
+                $('.search-preloader').addClass('d-none');
+            });
         }
 
         function updateNavCart(){

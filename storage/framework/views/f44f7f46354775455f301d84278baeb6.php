@@ -4,7 +4,7 @@
             <div class="col-lg-4 mb-4 mb-lg-0 pr-lg-5">
                 <a href="<?php echo e(route('home')); ?>" class="d-inline-block mb-3 text-decoration-none">
                     <?php if(get_setting('footer_logo') != null): ?>
-                        <img src="<?php echo e(uploaded_asset(get_setting('footer_logo'))); ?>" alt="<?php echo e(env('APP_NAME')); ?>" class="mw-100 h-35px">
+                        <img src="<?php echo e(uploaded_asset(get_setting('footer_logo'))); ?>" alt="<?php echo e(env('APP_NAME')); ?>" class="mw-100 h-80px" style="transform: scale(1.3); transform-origin: left center;">
                     <?php else: ?>
                         <span class="aura-brand-wordmark text-white">AURA</span>
                     <?php endif; ?>

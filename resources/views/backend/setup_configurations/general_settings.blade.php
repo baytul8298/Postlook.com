@@ -50,6 +50,36 @@
                             </div>
                         </div>
                         <div class="form-group row">
+                            <label class="col-sm-3 col-from-label">{{translate('Frontend Header Logo')}}</label>
+                            <div class="col-sm-9">
+                                <div class="input-group" data-toggle="aizuploader" data-type="image">
+                                    <div class="input-group-prepend">
+                                        <div class="input-group-text bg-soft-secondary">{{ translate('Browse') }}</div>
+                                    </div>
+                                    <div class="form-control file-amount">{{ translate('Choose Files') }}</div>
+                                    <input type="hidden" name="types[]" value="header_logo">
+                                    <input type="hidden" name="header_logo" value="{{ get_setting('header_logo') }}" class="selected-files">
+                                </div>
+                                <div class="file-preview box sm"></div>
+                                <small>{{ translate('Will be used in frontend website header') }}</small>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <label class="col-sm-3 col-from-label">{{translate('Frontend Footer Logo')}}</label>
+                            <div class="col-sm-9">
+                                <div class="input-group" data-toggle="aizuploader" data-type="image">
+                                    <div class="input-group-prepend">
+                                        <div class="input-group-text bg-soft-secondary">{{ translate('Browse') }}</div>
+                                    </div>
+                                    <div class="form-control file-amount">{{ translate('Choose Files') }}</div>
+                                    <input type="hidden" name="types[]" value="footer_logo">
+                                    <input type="hidden" name="footer_logo" value="{{ get_setting('footer_logo') }}" class="selected-files">
+                                </div>
+                                <div class="file-preview box sm"></div>
+                                <small>{{ translate('Will be used in frontend website footer') }}</small>
+                            </div>
+                        </div>
+                        <div class="form-group row">
                             <label class="col-sm-3 col-from-label">{{translate('System Timezone')}}</label>
                             <div class="col-sm-9">
                                 <input type="hidden" name="types[]" value="timezone">

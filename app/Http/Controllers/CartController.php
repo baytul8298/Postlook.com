@@ -48,19 +48,26 @@ class CartController extends Controller
 
 
         //check the color enabled or disabled for the product
+        $colorName = null;
         if($request->has('color')){
             $data['color'] = $request['color'];
-            $str = Color::where('code', $request['color'])->first()->name;
+            $colorName = optional(Color::where('code', $request['color'])->first())->name;
+            $str = $colorName;
         }
 
         if ($product->digital != 1) {
-            //Gets all the choice values of customer choice option and generate a string like Black-S-Cotton
-            foreach (json_decode(Product::find($request->id)->choice_options) as $key => $choice) {
-                if($str != null){
-                    $str .= '-'.str_replace(' ', '', $request['attribute_id_'.$choice->attribute_id]);
-                }
-                else{
-                    $str .= str_replace(' ', '', $request['attribute_id_'.$choice->attribute_id]);
+            if ($request->filled('selected_size')) {
+                $sizeVal = str_replace(' ', '', $request->selected_size);
+                $str = $str != null ? $str.'-'.$sizeVal : $sizeVal;
+            } else {
+                //Gets all the choice values of customer choice option and generate a string like Black-S-Cotton
+                foreach (json_decode(Product::find($request->id)->choice_options) as $key => $choice) {
+                    if($str != null){
+                        $str .= '-'.str_replace(' ', '', $request['attribute_id_'.$choice->attribute_id]);
+                    }
+                    else{
+                        $str .= str_replace(' ', '', $request['attribute_id_'.$choice->attribute_id]);
+                    }
                 }
             }
         }
@@ -69,8 +76,13 @@ class CartController extends Controller
 
         if($str != null && $product->variant_product){
             $product_stock = $product->stocks->where('variant', $str)->first();
-            $price = $product_stock->price;
-            $quantity = $product_stock->qty;
+            if (!$product_stock && $request->filled('selected_size')) {
+                $product_stock = $colorName
+                    ? $product->stocks->first(fn ($s) => str_starts_with((string) $s->variant, $colorName.'-') || $s->variant === $colorName)
+                    : $product->stocks->first();
+            }
+            $price = $product_stock ? $product_stock->price : $product->unit_price;
+            $quantity = $product_stock ? $product_stock->qty : $product->current_stock;
 
             if($quantity < $request['quantity']){
                 return array('status' => 0, 'view' => view('frontend.partials.outOfStockCart')->render());

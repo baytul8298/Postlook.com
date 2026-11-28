@@ -169,27 +169,52 @@
                     @endif
 
                     <!-- Size / Attribute Selector -->
-                    @foreach($choices as $choice)
-                        @php $attr = \App\Attribute::find($choice->attribute_id); @endphp
+                    @php
+                        $isSinglePerAttr = count($choices) > 1 && collect($choices)->every(fn($c) => count($c->values ?? []) === 1);
+                    @endphp
+                    @if($isSinglePerAttr)
+                        @php $flatSizes = collect($choices)->flatMap(fn($c) => $c->values ?? [])->values(); @endphp
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="aura-eyebrow">{{ translate('Select') }} {{ optional($attr)->getTranslation('name') }}</span>
+                                <span class="aura-eyebrow">{{ translate('Select Size') }}</span>
                                 @if($product->sizeGuide)
-                                    <a href="javascript:void(0)" class="fs-12 text-dark text-underline" onclick="$('#qv-size-guide-box').toggleClass('d-none')">
+                                    <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#qv-size-guide-box').toggleClass('d-none')">
                                         {{ translate('Size & Fit Guide') }}
                                     </a>
                                 @endif
                             </div>
                             <div class="d-flex flex-wrap" style="gap: 8px;">
-                                @foreach($choice->values as $key => $value)
+                                @foreach($flatSizes as $key => $value)
                                     <label class="aura-qv-size-label mb-0">
-                                        <input type="radio" class="d-none" name="attribute_id_{{ $choice->attribute_id }}" value="{{ $value }}" @if($key == 0) checked @endif>
+                                        <input type="radio" class="d-none" name="selected_size" value="{{ $value }}" @if($key == 0) checked @endif>
                                         <span class="aura-qv-size-box">{{ $value }}</span>
                                     </label>
                                 @endforeach
                             </div>
                         </div>
-                    @endforeach
+                    @else
+                        @foreach($choices as $choice)
+                            @php $attr = \App\Attribute::find($choice->attribute_id); @endphp
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="aura-eyebrow">{{ translate('Select') }} {{ optional($attr)->getTranslation('name') }}</span>
+                                    @if($product->sizeGuide && ($loop->first || strtolower(optional($attr)->name) === 'size'))
+                                        <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#qv-size-guide-box').toggleClass('d-none')">
+                                            {{ translate('Size & Fit Guide') }}
+                                        </a>
+                                    @endif
+                                </div>
+                                <div class="d-flex flex-wrap" style="gap: 8px;">
+                                    @foreach($choice->values as $key => $value)
+                                        <label class="aura-qv-size-label mb-0">
+                                            <input type="radio" class="d-none" name="attribute_id_{{ $choice->attribute_id }}" value="{{ $value }}" @if($key == 0) checked @endif>
+                                            <span class="aura-qv-size-box">{{ $value }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
 
                     <!-- Inline Size & Fit Guide Table -->
                     @if($product->sizeGuide)
