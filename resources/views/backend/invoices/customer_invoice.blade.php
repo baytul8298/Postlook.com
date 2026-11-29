@@ -152,7 +152,12 @@
 	                @foreach ($order->orderDetails as $key => $orderDetail)
 		                @if ($orderDetail->product != null)
 							<tr class="">
-								<td>{{ $orderDetail->product->name }} @if($orderDetail->variation != null) ({{ $orderDetail->variation }}) @endif</td>
+								<td>
+									{{ $orderDetail->product->name }} @if($orderDetail->variation != null) ({{ $orderDetail->variation }}) @endif
+									@if($orderDetail->formatted_measurements)
+										<br><small style="color:#666;">{{ $orderDetail->formatted_measurements }}</small>
+									@endif
+								</td>
 								<td>
 									@if ($orderDetail->shipping_type != null && $orderDetail->shipping_type == 'home_delivery')
 										{{ translate('Home Delivery') }}

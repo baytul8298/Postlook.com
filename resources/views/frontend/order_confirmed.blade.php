@@ -134,6 +134,9 @@
                                                     </td>
                                                     <td>
                                                         {{ $orderDetail->variation }}
+                                                        @if($orderDetail->formatted_measurements)
+                                                            <small class="d-block text-muted">{{ $orderDetail->formatted_measurements }}</small>
+                                                        @endif
                                                     </td>
                                                     <td>
                                                         {{ $orderDetail->quantity }}

@@ -134,6 +134,7 @@ Route::group(['prefix' =>'admin', 'middleware' => ['auth', 'admin']], function()
 		Route::view('/footer', 'backend.website_settings.footer')->name('website.footer');
 		Route::view('/pages', 'backend.website_settings.pages.index')->name('website.pages');
 		Route::view('/appearance', 'backend.website_settings.appearance')->name('website.appearance');
+		Route::view('/returns-exchange', 'backend.website_settings.returns_exchange')->name('website.returns_exchange');
 		Route::resource('custom-pages', 'PageController')->except(['edit', 'destroy']);
 		Route::get('/custom-pages/edit/{id}', 'PageController@edit')->name('custom-pages.edit');
 		Route::get('/custom-pages/destroy/{id}', 'PageController@destroy')->name('custom-pages.destroy');

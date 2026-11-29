@@ -616,6 +616,11 @@
                                 <span class="aiz-side-nav-text">{{translate('Appearance')}}</span>
                             </a>
                         </li>
+                        <li class="aiz-side-nav-item">
+                            <a href="{{ route('website.returns_exchange') }}" class="aiz-side-nav-link {{ areActiveRoutes(['website.returns_exchange']) }}">
+                                <span class="aiz-side-nav-text">{{translate('Easy Returns & Exchange')}}</span>
+                            </a>
+                        </li>
                     </ul>
                 </li>
                 @endif

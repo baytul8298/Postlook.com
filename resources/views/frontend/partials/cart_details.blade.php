@@ -34,7 +34,12 @@
                                                 alt="{{  $product->getTranslation('name')  }}"
                                             >
                                         </span>
-                                        <span class="fs-14 opacity-60">{{ $product_name_with_choice }}</span>
+                                        <span class="fs-14 opacity-60">
+                                            {{ $product_name_with_choice }}
+                                            @if(!empty($cartItem['size_measurements']['display']))
+                                                <small class="d-block fs-11 text-muted">{{ $cartItem['size_measurements']['display'] }}</small>
+                                            @endif
+                                        </span>
                                     </div>
 
                                     <div class="col-lg col-4 order-1 order-lg-0 my-3 my-lg-0">

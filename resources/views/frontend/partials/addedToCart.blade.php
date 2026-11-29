@@ -9,6 +9,12 @@
             <h6 class="fw-600">
                 {{  $product->getTranslation('name')  }}
             </h6>
+            @if(!empty($data['variant']))
+                <div class="fs-12 text-muted">{{ translate('Variant') }}: <strong>{{ $data['variant'] }}</strong></div>
+            @endif
+            @if(!empty($data['size_measurements']['display']))
+                <div class="fs-11 text-muted mt-1">{{ translate('Measurements') }}: {{ $data['size_measurements']['display'] }}</div>
+            @endif
             <div class="row mt-3">
                 <div class="col-sm-2 opacity-60">
                     <div>{{ translate('Price')}}:</div>

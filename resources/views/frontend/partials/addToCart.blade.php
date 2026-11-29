@@ -177,8 +177,8 @@
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="aura-eyebrow">{{ translate('Select Size') }}</span>
-                                @if($product->sizeGuide)
-                                    <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#qv-size-guide-box').toggleClass('d-none')">
+                                @if($product->getSizeChartData()['has_data'])
+                                    <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#sc-modal-{{ $product->id }}-container')[0]?.scrollIntoView({behavior:'smooth', block:'nearest'})">
                                         {{ translate('Size & Fit Guide') }}
                                     </a>
                                 @endif
@@ -198,8 +198,8 @@
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="aura-eyebrow">{{ translate('Select') }} {{ optional($attr)->getTranslation('name') }}</span>
-                                    @if($product->sizeGuide && ($loop->first || strtolower(optional($attr)->name) === 'size'))
-                                        <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#qv-size-guide-box').toggleClass('d-none')">
+                                    @if($product->getSizeChartData()['has_data'] && ($loop->first || strtolower(optional($attr)->name) === 'size'))
+                                        <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#sc-modal-{{ $product->id }}-container')[0]?.scrollIntoView({behavior:'smooth', block:'nearest'})">
                                             {{ translate('Size & Fit Guide') }}
                                         </a>
                                     @endif
@@ -216,38 +216,9 @@
                         @endforeach
                     @endif
 
-                    <!-- Inline Size & Fit Guide Table -->
-                    @if($product->sizeGuide)
-                        <div id="qv-size-guide-box" class="d-none border rounded p-3 mb-3 bg-light">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong class="fs-12 text-uppercase">{{ $product->sizeGuide->name }} ({{ strtoupper($product->sizeGuide->unit) }})</strong>
-                                <button type="button" class="close fs-16" onclick="$('#qv-size-guide-box').addClass('d-none')">&times;</button>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="table table-sm table-bordered mb-1 fs-12 bg-white">
-                                    <thead>
-                                        <tr>
-                                            @foreach($product->sizeGuide->columns_json ?? [] as $col)
-                                                <th>{{ $col }}</th>
-                                            @endforeach
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($product->sizeGuide->rows_json ?? [] as $row)
-                                            <tr>
-                                                @foreach($row as $cell)
-                                                    <td>{{ $cell }}</td>
-                                                @endforeach
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            @if($product->sizeGuide->fit_note)
-                                <small class="text-muted">{{ $product->sizeGuide->fit_note }}</small>
-                            @endif
-                        </div>
-                    @endif
+                    <!-- Inline Live Selected-Size Measurement + Size Chart (INCH / CM) -->
+                    <div id="sc-modal-{{ $product->id }}-live-strip" class="sc-live-strip d-none mb-3"></div>
+                    @include('frontend.partials.size_chart_block', ['product' => $product, 'uid' => 'sc-modal-' . $product->id])
 
                     <!-- Hidden quantity (default min_qty) + available stock -->
                     <input type="hidden" name="quantity" value="{{ max(1, (int) $product->min_qty) }}">
@@ -274,6 +245,8 @@
                     <i class="la la-heart-o fs-18"></i>
                 </button>
             </div>
+
+            @include('frontend.partials.returns_exchange_box', ['uid' => 're-modal-' . $product->id])
 
             <!-- Trust Badges Footer -->
             @if(!empty($trustBadges))

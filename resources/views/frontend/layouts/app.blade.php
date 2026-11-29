@@ -309,6 +309,8 @@
 
     @include('frontend.partials.modal')
 
+    @include('frontend.partials.cart_drawer')
+
     <div class="modal fade" id="addToCart">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-zoom product-modal" id="modal-size" role="document">
             <div class="modal-content position-relative">
@@ -559,25 +561,166 @@
 
         function addToCart(){
             if(checkAddToCartValidity()) {
-                $('#addToCart').modal();
-                $('.c-preloader').show();
                 $.ajax({
                    type:"POST",
                    url: '{{ route('cart.addToCart') }}',
                    data: $('#option-choice-form').serializeArray(),
                    success: function(data){
-                       $('#addToCart-modal-body').html(null);
-                       $('.c-preloader').hide();
-                       $('#modal-size').removeClass('modal-lg');
-                       $('#addToCart-modal-body').html(data.view);
                        updateNavCart();
-                       $('#cart_items_sidenav').html(parseInt($('#cart_items_sidenav').html())+1);
+                       if (data.status == 1) {
+                           $('#addToCart').modal('hide');
+                           if (data.cart_count !== undefined) {
+                               $('#floating-cart-count').text(data.cart_count);
+                           }
+                           if (data.drawer_html !== undefined) {
+                               $('#cart-drawer-body').html(data.drawer_html);
+                           }
+                           openCartDrawer();
+                           AIZ.plugins.notify('success', "{{ translate('Item added to cart!') }}");
+                       } else {
+                           $('#addToCart').modal('show');
+                           $('#addToCart-modal-body').html(null);
+                           $('.c-preloader').hide();
+                           $('#modal-size').removeClass('modal-lg');
+                           $('#addToCart-modal-body').html(data.view);
+                       }
                    }
                });
             }
             else{
                 AIZ.plugins.notify('warning', 'Please choose all the options');
             }
+        }
+
+        function openCartDrawer() {
+            $('#cart-sidebar-backdrop').addClass('open');
+            $('#cart-sidebar-drawer').addClass('open').attr('aria-hidden', 'false');
+        }
+
+        function closeCartDrawer() {
+            $('#cart-sidebar-backdrop').removeClass('open');
+            $('#cart-sidebar-drawer').removeClass('open').attr('aria-hidden', 'true');
+        }
+
+        function applyDrawerResponse(data) {
+            if (data.cart_count !== undefined) {
+                $('#floating-cart-count').text(data.cart_count);
+            }
+            if (data.drawer_html !== undefined) {
+                $('#cart-drawer-body').html(data.drawer_html);
+            }
+            updateNavCart();
+        }
+
+        function cartDrawerUpdateSize(key, size) {
+            $.post('{{ route('cart.updateSize') }}', {
+                _token: AIZ.data.csrf,
+                key: key,
+                size: size
+            }, function (data) {
+                applyDrawerResponse(data);
+                AIZ.plugins.notify('success', "{{ translate('Size updated') }}");
+            });
+        }
+
+        function cartDrawerUpdateQty(key, qty) {
+            $.post('{{ route('cart.updateQuantity') }}', {
+                _token: AIZ.data.csrf,
+                key: key,
+                quantity: qty,
+                from: 'drawer'
+            }, function (data) {
+                applyDrawerResponse(data);
+            });
+        }
+
+        function cartDrawerRemove(key) {
+            $.post('{{ route('cart.removeFromCart') }}', {
+                _token: AIZ.data.csrf,
+                key: key,
+                from: 'drawer'
+            }, function (data) {
+                applyDrawerResponse(data);
+            });
+        }
+
+        function openChooseSizeModal(productId, color) {
+            $('#chooseSizeModalDialog').removeClass('modal-lg');
+            $('#choose-size-modal-content').html('<div class="text-center p-5"><div class="spinner-border text-primary" role="status"></div></div>');
+            $('#chooseSizeModal').modal('show');
+            $.post('{{ route('cart.chooseSizeModal') }}', {
+                _token: AIZ.data.csrf,
+                id: productId,
+                color: color || ''
+            }, function (html) {
+                $('#choose-size-modal-content').html(html);
+            });
+        }
+
+        function csmToggleSizeGuide() {
+            var $dialog = $('#chooseSizeModalDialog');
+            var $leftCol = $('#csm-left-col');
+            var $chartCol = $('#csm-chart-col');
+            if (!$chartCol.length) return;
+
+            var isHidden = $chartCol.hasClass('d-none');
+            if (isHidden) {
+                $dialog.addClass('modal-lg');
+                $leftCol.removeClass('col-12').addClass('col-md-5');
+                $chartCol.removeClass('d-none');
+            } else {
+                $dialog.removeClass('modal-lg');
+                $leftCol.removeClass('col-md-5').addClass('col-12');
+                $chartCol.addClass('d-none');
+            }
+        }
+
+        function csmSwitchChartUnit(unit, btn) {
+            $('#csm-chart-col .csm-unit-btn').removeClass('active');
+            $(btn).addClass('active');
+            $('#csm-chart-col .csm-cell').each(function () {
+                var val = $(this).data(unit);
+                $(this).text(val !== undefined ? val : '');
+            });
+        }
+
+        function csmStepQty(delta) {
+            var $inp = $('#csm-qty-input');
+            var val = parseInt($inp.val() || 1, 10) + delta;
+            if (val < 1) val = 1;
+            if (val > 10) val = 10;
+            $inp.val(val);
+        }
+
+        function csmSubmitAddToCart(sizeAttrId) {
+            var $form = $('#csm-add-form');
+            var selectedSize = $form.find('input[name="csm_size"]:checked').val() || '';
+            var payload = {
+                _token: AIZ.data.csrf,
+                id: $form.find('input[name="id"]').val(),
+                quantity: $('#csm-qty-input').val() || 1
+            };
+            var colorVal = $form.find('input[name="color"]').val();
+            if (colorVal) {
+                payload.color = colorVal;
+            }
+            if (selectedSize) {
+                if (sizeAttrId) {
+                    payload['attribute_id_' + sizeAttrId] = selectedSize;
+                } else {
+                    payload.selected_size = selectedSize;
+                }
+            }
+            $.post('{{ route('cart.addToCart') }}', payload, function (data) {
+                if (data.status == 1) {
+                    $('#chooseSizeModal').modal('hide');
+                    applyDrawerResponse(data);
+                    openCartDrawer();
+                    AIZ.plugins.notify('success', "{{ translate('Item added to cart!') }}");
+                } else {
+                    AIZ.plugins.notify('warning', "{{ translate('Out of stock or minimum quantity not met') }}");
+                }
+            });
         }
 
         function buyNow(){

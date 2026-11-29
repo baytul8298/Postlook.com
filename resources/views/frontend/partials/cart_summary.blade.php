@@ -51,6 +51,9 @@
                         <td class="product-name">
                             {{ $product_name_with_choice }}
                             <strong class="product-quantity">× {{ $cartItem['quantity'] }}</strong>
+                            @if(!empty($cartItem['size_measurements']['display']))
+                                <small class="d-block fs-11 text-muted">{{ $cartItem['size_measurements']['display'] }}</small>
+                            @endif
                         </td>
                         <td class="product-total text-right">
                             <span class="pl-4">{{ single_price($cartItem['price']*$cartItem['quantity']) }}</span>

@@ -113,22 +113,41 @@
 
                     <div class="col-xl-7 col-lg-6">
                         <div class="text-left">
-                            <h1 class="mb-2 fs-20 fw-600">
-                                {{ $detailedProduct->getTranslation('name') }}
-                            </h1>
-
-                            <div class="row align-items-center">
-                                <div class="col-6">
-                                    @php
-                                        $total = 0;
-                                        $total += $detailedProduct->reviews->count();
-                                    @endphp
-                                    <span class="rating">
-                                        {{ renderStarRating($detailedProduct->rating) }}
-                                    </span>
-                                    <span class="ml-1 opacity-50">({{ $total }} {{ translate('reviews')}})</span>
+                            <!-- Title + Wishlist & Compare Icons -->
+                            <div class="d-flex align-items-start justify-content-between mb-1" style="gap: 12px;">
+                                <h1 class="mb-0 fs-20 fw-600 flex-grow-1" style="line-height: 1.35;">
+                                    {{ $detailedProduct->getTranslation('name') }}
+                                </h1>
+                                <div class="d-flex align-items-center flex-shrink-0" style="gap: 8px;">
+                                    <button type="button"
+                                            class="btn btn-icon btn-circle btn-sm border bg-white text-dark"
+                                            onclick="addToWishList({{ $detailedProduct->id }})"
+                                            data-toggle="tooltip"
+                                            data-title="{{ translate('Add to wishlist') }}"
+                                            title="{{ translate('Add to wishlist') }}">
+                                        <i class="la la-heart-o fs-18"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-icon btn-circle btn-sm border bg-white text-dark"
+                                            onclick="addToCompare({{ $detailedProduct->id }})"
+                                            data-toggle="tooltip"
+                                            data-title="{{ translate('Add to compare') }}"
+                                            title="{{ translate('Add to compare') }}">
+                                        <i class="las la-exchange-alt fs-18"></i>
+                                    </button>
                                 </div>
-                                <div class="col-6 text-right">
+                            </div>
+
+                            <!-- Rating & Stock Status -->
+                            <div class="d-flex align-items-center justify-content-between flex-wrap pb-2 mb-2 border-bottom" style="gap: 8px;">
+                                <div class="d-flex align-items-center">
+                                    @php
+                                        $total = $detailedProduct->reviews->count();
+                                    @endphp
+                                    <span class="rating">{{ renderStarRating($detailedProduct->rating) }}</span>
+                                    <span class="ml-1 fs-12 opacity-60">({{ $total }} {{ translate('reviews') }})</span>
+                                </div>
+                                <div>
                                     @php
                                         $qty = 0;
                                         if($detailedProduct->variant_product){
@@ -141,102 +160,41 @@
                                         }
                                     @endphp
                                     @if ($qty > 0)
-                                        <span class="badge badge-md badge-inline badge-pill badge-success">{{ translate('In stock')}}</span>
+                                        <span class="badge badge-sm badge-inline badge-pill badge-success">{{ translate('In stock')}}</span>
                                     @else
-                                        <span class="badge badge-md badge-inline badge-pill badge-danger">{{ translate('Out of stock')}}</span>
+                                        <span class="badge badge-sm badge-inline badge-pill badge-danger">{{ translate('Out of stock')}}</span>
                                     @endif
                                 </div>
                             </div>
 
-                            <hr>
-
-                            <div class="row align-items-center">
-                                <div class="col-auto">
-                                    <small class="mr-2 opacity-50">{{ translate('Sold by')}}: </small><br>
-                                    @if ($detailedProduct->added_by == 'seller' && \App\BusinessSetting::where('type', 'vendor_system_activation')->first()->value == 1)
-                                        <a href="{{ route('shop.visit', $detailedProduct->user->shop->slug) }}" class="text-reset">{{ $detailedProduct->user->shop->name }}</a>
-                                    @else
-                                        {{  translate('Inhouse product') }}
-                                    @endif
-                                </div>
-                                @if (\App\BusinessSetting::where('type', 'conversation_system')->first()->value == 1)
-                                    <div class="col-auto">
-                                        <button class="btn btn-sm btn-soft-primary" onclick="show_chat_modal()">{{ translate('Message Seller')}}</button>
-                                    </div>
+                            <!-- Compact Inline Price Row -->
+                            <div class="d-flex align-items-baseline flex-wrap mb-3" style="gap: 10px;">
+                                <strong class="h3 mb-0 fw-700 text-primary">
+                                    {{ home_discounted_price($detailedProduct->id) }}
+                                </strong>
+                                @if($detailedProduct->unit != null)
+                                    <span class="fs-13 opacity-60">/{{ $detailedProduct->getTranslation('unit') }}</span>
                                 @endif
-
-                                @if ($detailedProduct->brand != null)
-                                    <div class="col-auto">
-                                        <img src="{{ uploaded_asset($detailedProduct->brand->logo) }}" alt="{{ $detailedProduct->brand->getTranslation('name') }}" height="30">
-                                    </div>
-                                @endif
-                            </div>
-
-                            <hr>
-
-                            @if(home_price($detailedProduct->id) != home_discounted_price($detailedProduct->id))
-
-                                <div class="row no-gutters mt-3">
-                                    <div class="col-2">
-                                        <div class="opacity-50 mt-2">{{ translate('Price')}}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <div class="fs-20 opacity-60">
-                                            <del>
-                                                {{ home_price($detailedProduct->id) }}
-                                                @if($detailedProduct->unit != null)
-                                                    <span>/{{ $detailedProduct->getTranslation('unit') }}</span>
-                                                @endif
-                                            </del>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row no-gutters mt-2">
-                                    <div class="col-2">
-                                        <div class="opacity-50">{{ translate('Discount Price')}}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <div class="">
-                                            <strong class="h2 fw-600 text-primary">
-                                                {{ home_discounted_price($detailedProduct->id) }}
-                                            </strong>
-                                            @if($detailedProduct->unit != null)
-                                                <span class="opacity-70">/{{ $detailedProduct->getTranslation('unit') }}</span>
+                                @if(home_price($detailedProduct->id) != home_discounted_price($detailedProduct->id))
+                                    <del class="fs-15 opacity-50">{{ home_price($detailedProduct->id) }}</del>
+                                    @if($detailedProduct->discount > 0)
+                                        <span class="badge badge-inline badge-soft-danger fs-11 fw-600">
+                                            @if($detailedProduct->discount_type == 'percent')
+                                                {{ round($detailedProduct->discount) }}% {{ translate('Off') }}
+                                            @else
+                                                {{ single_price($detailedProduct->discount) }} {{ translate('Off') }}
                                             @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @else
-                                <div class="row no-gutters mt-3">
-                                    <div class="col-2">
-                                        <div class="opacity-50">{{ translate('Price')}}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <div class="">
-                                            <strong class="h2 fw-600 text-primary">
-                                                {{ home_discounted_price($detailedProduct->id) }}
-                                            </strong>
-                                            <span class="opacity-70">/{{ $detailedProduct->getTranslation('unit') }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
+                                        </span>
+                                    @endif
+                                @endif
+                            </div>
 
                             @if (\App\Addon::where('unique_identifier', 'club_point')->first() != null && \App\Addon::where('unique_identifier', 'club_point')->first()->activated && $detailedProduct->earn_point > 0)
-                                <div class="row no-gutters mt-4">
-                                    <div class="col-2">
-                                        <div class="opacity-50">{{  translate('Club Point') }}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <div class="d-inline-block rounded px-2 bg-soft-primary border-soft-primary border">
-                                            <span class="strong-700">{{ $detailedProduct->earn_point }}</span>
-                                        </div>
-                                    </div>
+                                <div class="d-flex align-items-center mb-2" style="gap: 8px;">
+                                    <span class="fs-12 opacity-60">{{ translate('Club Point') }}:</span>
+                                    <span class="badge badge-inline badge-soft-primary fw-700">{{ $detailedProduct->earn_point }}</span>
                                 </div>
                             @endif
-
-                            <hr>
 
                             <form id="option-choice-form">
                                 @csrf
@@ -253,8 +211,8 @@
                                         <div class="mb-3">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <span class="aura-eyebrow">{{ translate('Select Size') }}</span>
-                                                @if($detailedProduct->sizeGuide)
-                                                    <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#pd-size-guide-box').toggleClass('d-none')">
+                                                @if($detailedProduct->getSizeChartData()['has_data'])
+                                                    <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#sc-page-{{ $detailedProduct->id }}-container')[0]?.scrollIntoView({behavior:'smooth', block:'nearest'})">
                                                         {{ translate('Size & Fit Guide') }}
                                                     </a>
                                                 @endif
@@ -280,8 +238,8 @@
                                             <div class="mb-3">
                                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                                     <span class="aura-eyebrow">{{ translate('Select') }} {{ optional($attr)->getTranslation('name') }}</span>
-                                                    @if($detailedProduct->sizeGuide && ($loop->first || strtolower(optional($attr)->name) === 'size'))
-                                                        <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#pd-size-guide-box').toggleClass('d-none')">
+                                                    @if($detailedProduct->getSizeChartData()['has_data'] && ($loop->first || strtolower(optional($attr)->name) === 'size'))
+                                                        <a href="javascript:void(0)" class="fs-12 text-dark" style="text-decoration: underline;" onclick="$('#sc-page-{{ $detailedProduct->id }}-container')[0]?.scrollIntoView({behavior:'smooth', block:'nearest'})">
                                                             {{ translate('Size & Fit Guide') }}
                                                         </a>
                                                     @endif
@@ -304,127 +262,76 @@
                                         @endforeach
                                     @endif
 
-                                    @if($detailedProduct->sizeGuide)
-                                        <div id="pd-size-guide-box" class="d-none border rounded p-3 mb-3 bg-light">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <strong class="fs-12 text-uppercase">{{ $detailedProduct->sizeGuide->name }} ({{ strtoupper($detailedProduct->sizeGuide->unit) }})</strong>
-                                                <button type="button" class="close fs-16" onclick="$('#pd-size-guide-box').addClass('d-none')">&times;</button>
-                                            </div>
-                                            <div class="table-responsive">
-                                                <table class="table table-sm table-bordered mb-1 fs-12 bg-white">
-                                                    <thead>
-                                                        <tr>
-                                                            @foreach($detailedProduct->sizeGuide->columns_json ?? [] as $col)
-                                                                <th>{{ $col }}</th>
-                                                            @endforeach
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        @foreach($detailedProduct->sizeGuide->rows_json ?? [] as $row)
-                                                            <tr>
-                                                                @foreach($row as $cell)
-                                                                    <td>{{ $cell }}</td>
-                                                                @endforeach
-                                                            </tr>
-                                                        @endforeach
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            @if($detailedProduct->sizeGuide->fit_note)
-                                                <small class="text-muted">{{ $detailedProduct->sizeGuide->fit_note }}</small>
-                                            @endif
-                                        </div>
-                                    @endif
+                                    <div id="sc-page-{{ $detailedProduct->id }}-live-strip" class="sc-live-strip d-none mb-3"></div>
                                 @endif
 
                                 @if (count(json_decode($detailedProduct->colors)) > 0)
-                                    <div class="row no-gutters">
-                                        <div class="col-2">
-                                            <div class="opacity-50 mt-2">{{ translate('Color')}}:</div>
-                                        </div>
-                                        <div class="col-10">
-                                            <div class="aiz-radio-inline">
-                                                @foreach (json_decode($detailedProduct->colors) as $key => $color)
-                                                @php
-                                                    $cObj = \App\Color::where('code', $color)->first();
-                                                    $cImgs = [];
-                                                    if ($cObj) {
-                                                        foreach ($detailedProduct->stocks as $s) {
-                                                            if ($s->image && str_starts_with((string) $s->variant, $cObj->name)) {
-                                                                foreach (array_filter(explode(',', (string) $s->image)) as $imgId) {
-                                                                    $cImgs[] = uploaded_asset(trim($imgId));
-                                                                }
+                                    <div class="mb-3">
+                                        <div class="aura-eyebrow mb-2">{{ translate('Color') }}</div>
+                                        <div class="aiz-radio-inline">
+                                            @foreach (json_decode($detailedProduct->colors) as $key => $color)
+                                            @php
+                                                $cObj = \App\Color::where('code', $color)->first();
+                                                $cImgs = [];
+                                                if ($cObj) {
+                                                    foreach ($detailedProduct->stocks as $s) {
+                                                        if ($s->image && str_starts_with((string) $s->variant, $cObj->name)) {
+                                                            foreach (array_filter(explode(',', (string) $s->image)) as $imgId) {
+                                                                $cImgs[] = uploaded_asset(trim($imgId));
                                                             }
                                                         }
-                                                        $cImgs = array_values(array_unique($cImgs));
                                                     }
-                                                @endphp
-                                                <label class="aiz-megabox pl-0 mr-2" data-toggle="tooltip" data-title="{{ optional($cObj)->name }}">
-                                                    <input
-                                                        type="radio"
-                                                        name="color"
-                                                        value="{{ $color }}"
-                                                        data-color-index="{{ $key }}"
-                                                        data-color-imgs='@json($cImgs)'
-                                                        @if($key == 0) checked @endif
-                                                    >
-                                                    <span class="aiz-megabox-elem rounded d-flex align-items-center justify-content-center p-1 mb-2">
-                                                        <span class="size-30px d-inline-block rounded" style="background: {{ $color }};"></span>
-                                                    </span>
-                                                </label>
-                                                @endforeach
-                                            </div>
+                                                    $cImgs = array_values(array_unique($cImgs));
+                                                }
+                                            @endphp
+                                            <label class="aiz-megabox pl-0 mr-2 mb-0" data-toggle="tooltip" data-title="{{ optional($cObj)->name }}">
+                                                <input
+                                                    type="radio"
+                                                    name="color"
+                                                    value="{{ $color }}"
+                                                    data-color-index="{{ $key }}"
+                                                    data-color-imgs='@json($cImgs)'
+                                                    @if($key == 0) checked @endif
+                                                >
+                                                <span class="aiz-megabox-elem rounded d-flex align-items-center justify-content-center p-1">
+                                                    <span class="size-25px d-inline-block rounded" style="background: {{ $color }};"></span>
+                                                </span>
+                                            </label>
+                                            @endforeach
                                         </div>
                                     </div>
-
-                                    <hr>
                                 @endif
 
-                                <!-- Quantity + Add to cart -->
-                                <div class="row no-gutters">
-                                    <div class="col-2">
-                                        <div class="opacity-50 mt-2">{{ translate('Quantity')}}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <div class="product-quantity d-flex align-items-center">
-                                            <div class="row no-gutters align-items-center aiz-plus-minus mr-3" style="width: 130px;">
-                                                <button class="btn col-auto btn-icon btn-sm btn-circle btn-light" type="button" data-type="minus" data-field="quantity" disabled="">
-                                                    <i class="las la-minus"></i>
-                                                </button>
-                                                <input type="text" name="quantity" class="col border-0 text-center flex-grow-1 fs-16 input-number" placeholder="1" value="{{ $detailedProduct->min_qty }}" min="{{ $detailedProduct->min_qty }}" max="10" readonly>
-                                                <button class="btn  col-auto btn-icon btn-sm btn-circle btn-light" type="button" data-type="plus" data-field="quantity">
-                                                    <i class="las la-plus"></i>
-                                                </button>
-                                            </div>
-                                            <div class="avialable-amount opacity-60">(<span id="available-quantity">{{ $qty }}</span> {{ translate('available')}})</div>
+                                <!-- Quantity + Total Price + Action Row -->
+                                <div class="d-flex align-items-center flex-wrap mb-2" style="gap: 12px;">
+                                    <div class="product-quantity d-flex align-items-center">
+                                        <div class="row no-gutters align-items-center aiz-plus-minus border rounded" style="width: 116px;">
+                                            <button class="btn col-auto btn-icon btn-sm btn-light" type="button" data-type="minus" data-field="quantity" disabled="">
+                                                <i class="las la-minus"></i>
+                                            </button>
+                                            <input type="text" name="quantity" class="col border-0 text-center flex-grow-1 fs-15 fw-600 input-number" placeholder="1" value="{{ $detailedProduct->min_qty }}" min="{{ $detailedProduct->min_qty }}" max="10" readonly>
+                                            <button class="btn col-auto btn-icon btn-sm btn-light" type="button" data-type="plus" data-field="quantity">
+                                                <i class="las la-plus"></i>
+                                            </button>
                                         </div>
+                                        <span class="avialable-amount fs-12 opacity-60 ml-2">(<span id="available-quantity">{{ $qty }}</span> {{ translate('available') }})</span>
                                     </div>
-                                </div>
 
-                                <hr>
-
-                                <div class="row no-gutters pb-3 d-none" id="chosen_price_div">
-                                    <div class="col-2">
-                                        <div class="opacity-50">{{ translate('Total Price')}}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <div class="product-price">
-                                            <strong id="chosen_price" class="h4 fw-600 text-primary">
-
-                                            </strong>
-                                        </div>
+                                    <div class="d-none ml-auto" id="chosen_price_div">
+                                        <span class="fs-12 opacity-60 mr-1">{{ translate('Total') }}:</span>
+                                        <strong id="chosen_price" class="h5 mb-0 fw-700 text-primary"></strong>
                                     </div>
                                 </div>
 
                             </form>
 
-                            <div class="mt-3">
+                            <div class="d-flex flex-wrap align-items-center mt-2 mb-3" style="gap: 10px;">
                                 @if ($qty > 0)
-                                    <button type="button" class="btn btn-soft-primary mr-2 add-to-cart fw-600" onclick="addToCart()">
+                                    <button type="button" class="btn btn-soft-primary add-to-cart fw-600 px-4" onclick="addToCart()">
                                         <i class="las la-shopping-bag"></i>
-                                        <span class="d-none d-md-inline-block"> {{ translate('Add to cart')}}</span>
+                                        <span> {{ translate('Add to cart')}}</span>
                                     </button>
-                                    <button type="button" class="btn btn-primary buy-now fw-600" onclick="buyNow()">
+                                    <button type="button" class="btn btn-primary buy-now fw-600 px-4" onclick="buyNow()">
                                         <i class="la la-shopping-cart"></i> {{ translate('Buy Now')}}
                                     </button>
                                 @else
@@ -434,66 +341,48 @@
                                 @endif
                             </div>
 
+                            @include('frontend.partials.returns_exchange_box', ['uid' => 're-page-' . $detailedProduct->id])
 
+                            @include('frontend.partials.size_chart_block', ['product' => $detailedProduct, 'uid' => 'sc-page-' . $detailedProduct->id])
 
-                            <div class="d-table width-100 mt-3">
-                                <div class="d-table-cell">
-                                    <!-- Add to wishlist button -->
-                                    <button type="button" class="btn pl-0 btn-link fw-600" onclick="addToWishList({{ $detailedProduct->id }})">
-                                        {{ translate('Add to wishlist')}}
-                                    </button>
-                                    <!-- Add to compare button -->
-                                    <button type="button" class="btn btn-link btn-icon-left fw-600" onclick="addToCompare({{ $detailedProduct->id }})">
-                                        {{ translate('Add to compare')}}
-                                    </button>
-                                    @if(Auth::check() && \App\Addon::where('unique_identifier', 'affiliate_system')->first() != null && \App\Addon::where('unique_identifier', 'affiliate_system')->first()->activated && (\App\AffiliateOption::where('type', 'product_sharing')->first()->status || \App\AffiliateOption::where('type', 'category_wise_affiliate')->first()->status) && Auth::user()->affiliate_user != null && Auth::user()->affiliate_user->status)
-                                        @php
-                                            if(Auth::check()){
-                                                if(Auth::user()->referral_code == null){
-                                                    Auth::user()->referral_code = substr(Auth::user()->id.Str::random(10), 0, 10);
-                                                    Auth::user()->save();
-                                                }
-                                                $referral_code = Auth::user()->referral_code;
-                                                $referral_code_url = URL::to('/product').'/'.$detailedProduct->slug."?product_referral_code=$referral_code";
-                                            }
-                                        @endphp
-                                        <div class="form-group">
-                                            <textarea id="referral_code_url" class="form-control" readonly type="text" style="display:none">{{$referral_code_url}}</textarea>
-                                        </div>
-                                        <button type=button id="ref-cpurl-btn" class="btn btn-sm btn-secondary" data-attrcpy="{{ translate('Copied')}}" onclick="CopyToClipboard('referral_code_url')">{{ translate('Copy the Promote Link')}}</button>
-                                    @endif
+                            @if(Auth::check() && \App\Addon::where('unique_identifier', 'affiliate_system')->first() != null && \App\Addon::where('unique_identifier', 'affiliate_system')->first()->activated && (\App\AffiliateOption::where('type', 'product_sharing')->first()->status || \App\AffiliateOption::where('type', 'category_wise_affiliate')->first()->status) && Auth::user()->affiliate_user != null && Auth::user()->affiliate_user->status)
+                                @php
+                                    if(Auth::check()){
+                                        if(Auth::user()->referral_code == null){
+                                            Auth::user()->referral_code = substr(Auth::user()->id.Str::random(10), 0, 10);
+                                            Auth::user()->save();
+                                        }
+                                        $referral_code = Auth::user()->referral_code;
+                                        $referral_code_url = URL::to('/product').'/'.$detailedProduct->slug."?product_referral_code=$referral_code";
+                                    }
+                                @endphp
+                                <div class="mt-2">
+                                    <textarea id="referral_code_url" class="form-control" readonly type="text" style="display:none">{{$referral_code_url}}</textarea>
+                                    <button type="button" id="ref-cpurl-btn" class="btn btn-sm btn-secondary" data-attrcpy="{{ translate('Copied')}}" onclick="CopyToClipboard('referral_code_url')">{{ translate('Copy the Promote Link')}}</button>
                                 </div>
-                            </div>
-
+                            @endif
 
                             @php
                                 $refund_request_addon = \App\Addon::where('unique_identifier', 'refund_request')->first();
                                 $refund_sticker = \App\BusinessSetting::where('type', 'refund_sticker')->first();
                             @endphp
                             @if ($refund_request_addon != null && $refund_request_addon->activated == 1 && $detailedProduct->refundable)
-                                <div class="row no-gutters mt-4">
-                                    <div class="col-2">
-                                        <div class="opacity-50 mt-2">{{ translate('Refund')}}:</div>
-                                    </div>
-                                    <div class="col-10">
-                                        <a href="{{ route('returnpolicy') }}" target="_blank">
-                                            @if ($refund_sticker != null && $refund_sticker->value != null)
-                                                <img src="{{ uploaded_asset($refund_sticker->value) }}" height="36">
-                                            @else
-                                                <img src="{{ static_asset('assets/img/refund-sticker.jpg') }}" height="36">
-                                            @endif
-                                        </a>
-                                        <a href="{{ route('returnpolicy') }}" class="ml-2" target="_blank">View Policy</a>
-                                    </div>
+                                <div class="d-flex align-items-center mt-3" style="gap: 10px;">
+                                    <span class="fs-13 opacity-60">{{ translate('Refund') }}:</span>
+                                    <a href="{{ route('returnpolicy') }}" target="_blank">
+                                        @if ($refund_sticker != null && $refund_sticker->value != null)
+                                            <img src="{{ uploaded_asset($refund_sticker->value) }}" height="32">
+                                        @else
+                                            <img src="{{ static_asset('assets/img/refund-sticker.jpg') }}" height="32">
+                                        @endif
+                                    </a>
+                                    <a href="{{ route('returnpolicy') }}" class="fs-12" target="_blank">{{ translate('View Policy') }}</a>
                                 </div>
                             @endif
-                            <div class="row no-gutters mt-4">
-                                <div class="col-2">
-                                    <div class="opacity-50 mt-2">{{ translate('Share')}}:</div>
-                                </div>
-                                <div class="col-10">
-                                    <div class="aiz-share"></div>
-                                </div>
+
+                            <div class="d-flex align-items-center mt-3 pt-2 border-top" style="gap: 12px;">
+                                <span class="fs-13 opacity-60">{{ translate('Share') }}:</span>
+                                <div class="aiz-share"></div>
                             </div>
                         </div>
                     </div>

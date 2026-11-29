@@ -395,6 +395,7 @@
 						</select>
 					</div>
 				</div>
+				@include('backend.product.products.size_measurements_form', ['product' => $product])
 				<div class="form-group row">
 					<label class="col-lg-3 col-from-label">{{translate('Care Instructions')}}</label>
 					<div class="col-lg-8">

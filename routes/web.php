@@ -102,6 +102,9 @@ Route::post('/cart/show-cart-modal', 'CartController@showCartModal')->name('cart
 Route::post('/cart/addtocart', 'CartController@addToCart')->name('cart.addToCart');
 Route::post('/cart/removeFromCart', 'CartController@removeFromCart')->name('cart.removeFromCart');
 Route::post('/cart/updateQuantity', 'CartController@updateQuantity')->name('cart.updateQuantity');
+Route::get('/cart/drawer', 'CartController@drawer')->name('cart.drawer');
+Route::post('/cart/update-size', 'CartController@updateSize')->name('cart.updateSize');
+Route::post('/cart/choose-size-modal', 'CartController@chooseSizeModal')->name('cart.chooseSizeModal');
 
 //Checkout Routes
 Route::group(['middleware' => ['checkout']], function(){

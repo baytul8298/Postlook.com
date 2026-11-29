@@ -43,7 +43,7 @@ class HomeController extends Controller
 
         return view('frontend.about_us');
     }
-    
+
         public function showroom_locator(){
         return view('frontend.locator');
     }
@@ -644,7 +644,7 @@ class HomeController extends Controller
 
         return view('frontend.product_listing', compact('products', 'query', 'category_id', 'brand_id', 'sort_by', 'seller_id','min_price', 'max_price', 'attributes', 'selected_attributes', 'all_colors', 'selected_color'));
     }
-    
+
      public function searchBrand(Request $request, $category_id = null, $brand_id = null)
     {
         $query = $request->q;

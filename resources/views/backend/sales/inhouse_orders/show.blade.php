@@ -128,6 +128,9 @@
                                         @if ($orderDetail->product != null)
                                           <strong><a href="{{ route('product', $orderDetail->product->slug) }}" target="_blank" class="text-muted">{{ $orderDetail->product->getTranslation('name') }}</a></strong>
                                           <small>{{ $orderDetail->variation }}</small>
+                            @if($orderDetail->formatted_measurements)
+                                <small class="d-block text-muted">{{ translate('Measurements') }}: {{ $orderDetail->formatted_measurements }}</small>
+                            @endif
                                         @else
                                           <strong>{{ translate('Product Unavailable') }}</strong>
                                         @endif

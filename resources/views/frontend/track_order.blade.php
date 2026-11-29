@@ -141,7 +141,12 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                <td>{{ $orderDetail->product->getTranslation('name') }} ({{ $orderDetail->variation }})</td>
+                                <td>
+                                    {{ $orderDetail->product->getTranslation('name') }} ({{ $orderDetail->variation }})
+                                    @if($orderDetail->formatted_measurements)
+                                        <br><small class="text-muted">{{ $orderDetail->formatted_measurements }}</small>
+                                    @endif
+                                </td>
                                     <td>{{ $orderDetail->quantity }}</td>
                                     <td>{{ $orderDetail->product->user->name }}</td>
                                 </tr>

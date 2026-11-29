@@ -168,6 +168,7 @@ class ProductController extends Controller
         $product->model_info = $request->model_info;
         $product->care_instructions = $request->care_instructions;
         $product->size_guide_id = $request->size_guide_id ?: null;
+        $product->size_chart_note = $request->size_chart_note ?: null;
         $product->trust_badges = $this->parseTrustBadges($request);
         $product->product_sl = $request->product_sl;
         $product->added_by = $request->added_by;
@@ -459,6 +460,7 @@ class ProductController extends Controller
         $product->model_info         = $request->model_info;
         $product->care_instructions  = $request->care_instructions;
         $product->size_guide_id      = $request->size_guide_id ?: null;
+        $product->size_chart_note    = $request->size_chart_note ?: null;
         $product->trust_badges       = $this->parseTrustBadges($request);
 
         $product->photos         = $request->photos;
@@ -840,6 +842,58 @@ class ProductController extends Controller
                     'stage' => $stage,
                     'batch_code' => $batches[$idx] ?? null,
                     'carbon_kg' => is_numeric($carbons[$idx] ?? null) ? (float) $carbons[$idx] : null,
+                ]);
+            }
+        }
+
+        if ($request->has('size_measurements_field_present')) {
+            $rawCols = array_values(array_filter(
+                array_map(fn ($c) => trim((string) $c), (array) $request->input('size_chart_columns', [])),
+                fn ($c) => $c !== ''
+            ));
+
+            $product->size_chart_columns = !empty($rawCols) ? $rawCols : null;
+            $product->size_chart_note = trim((string) $request->input('size_chart_note', '')) ?: null;
+            $product->save();
+
+            \App\ProductSizeMeasurement::where('product_id', $product->id)->delete();
+
+            $sizes = (array) $request->input('sm_size', []);
+            $inMatrix = (array) $request->input('sm_in', []);
+            $cmMatrix = (array) $request->input('sm_cm', []);
+
+            $sort = 0;
+            foreach ($sizes as $rowIdx => $sizeLabel) {
+                $sizeLabel = trim((string) $sizeLabel);
+                if ($sizeLabel === '' || empty($rawCols)) {
+                    continue;
+                }
+                $inRow = [];
+                $cmRow = [];
+                $hasAnyVal = false;
+                foreach ($rawCols as $colIdx => $colName) {
+                    $inVal = trim((string) ($inMatrix[$rowIdx][$colIdx] ?? ''));
+                    $cmVal = trim((string) ($cmMatrix[$rowIdx][$colIdx] ?? ''));
+                    if ($inVal !== '' && $cmVal === '') {
+                        $cmVal = \App\ProductSizeMeasurement::toCm($inVal);
+                    } elseif ($cmVal !== '' && $inVal === '') {
+                        $inVal = \App\ProductSizeMeasurement::toIn($cmVal);
+                    }
+                    if ($inVal !== '' || $cmVal !== '') {
+                        $hasAnyVal = true;
+                    }
+                    $inRow[$colName] = $inVal;
+                    $cmRow[$colName] = $cmVal;
+                }
+                if (!$hasAnyVal) {
+                    continue;
+                }
+                \App\ProductSizeMeasurement::create([
+                    'product_id' => $product->id,
+                    'size_label' => $sizeLabel,
+                    'measurements_in' => $inRow,
+                    'measurements_cm' => $cmRow,
+                    'sort_order' => $sort++,
                 ]);
             }
         }
