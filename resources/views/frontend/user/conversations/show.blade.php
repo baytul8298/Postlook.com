@@ -4,7 +4,7 @@
     <section class="py-5">
         <div class="container">
             <div class="d-flex align-items-start">
-                @include('frontend.inc.user_side_nav')
+                @if(Auth::user()->user_type != 'customer') @include('frontend.inc.user_side_nav') @endif
 
                 <div class="aiz-user-panel">
                     <div class="card">

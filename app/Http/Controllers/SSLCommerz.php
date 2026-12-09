@@ -7,6 +7,9 @@ use Session;
 # IF BROWSE FROM LOCAL HOST, KEEP true
 define("SSLCZ_IS_LOCAL_HOST", true);
 
+# IF BROWSE FROM LIVE HOST, KEEP true
+#define("SSLCZ_IS_LOCAL_HOST", false);
+
 class SSLCommerz
 {
     protected $sslc_submit_url;
@@ -19,28 +22,24 @@ class SSLCommerz
 
     public function __construct()
     {
-        if(Session::has('payment_type')){
-            if(Session::get('payment_type') == 'cart_payment' || Session::get('payment_type') == 'wallet_payment'){
-                # IF SANDBOX TRUE, THEN IT WILL CONNECT WITH SSLCOMMERZ SANDBOX (TEST) SYSTEM
-                if(BusinessSetting::where('type', 'sslcommerz_sandbox')->first()->value == 1){
-                    define("SSLCZ_IS_SANDBOX", true);
-                }
-                else{
-                    define("SSLCZ_IS_SANDBOX", false);
-                }
+        if (Session::has('payment_type') && Session::get('payment_type') == 'seller_payment') {
+            $seller = Seller::findOrFail(Session::get('payment_data')['seller_id']);
+            $this->setSSLCommerzMode(true);
+            $this->store_id = $seller->ssl_store_id;
+            $this->store_pass = $seller->ssl_password;
+        } else {
+            # IF SANDBOX TRUE, THEN IT WILL CONNECT WITH SSLCOMMERZ SANDBOX (TEST) SYSTEM
+            $sandboxSetting = BusinessSetting::where('type', 'sslcommerz_sandbox')->first();
+            $isSandbox = $sandboxSetting && $sandboxSetting->value == 1;
+            if (!defined("SSLCZ_IS_SANDBOX")) {
+                define("SSLCZ_IS_SANDBOX", $isSandbox);
+            }
 
-                $this->setSSLCommerzMode((SSLCZ_IS_SANDBOX) ? 1 : 0);
-                $this->store_id = env('SSLCZ_STORE_ID');
-                $this->store_pass = env('SSLCZ_STORE_PASSWD');
-            }
-            elseif (Session::get('payment_type') == 'seller_payment') {
-                $seller = Seller::findOrFail(Session::get('payment_data')['seller_id']);
-                $this->setSSLCommerzMode((true) ? 1 : 0);
-                $this->store_id = $seller->ssl_store_id;
-                $this->store_pass = $seller->ssl_password;
-            }
+            $this->setSSLCommerzMode((SSLCZ_IS_SANDBOX) ? 1 : 0);
+            $this->store_id = env('SSLCZ_STORE_ID');
+            $this->store_pass = env('SSLCZ_STORE_PASSWD');
         }
-        $this->sslc_submit_url = "https://" . $this->sslc_mode . ".sslcommerz.com/gwprocess/v3/api.php";
+        $this->sslc_submit_url = "https://" . $this->sslc_mode . ".sslcommerz.com/gwprocess/v4/api.php";
         $this->sslc_validation_url = "https://" . $this->sslc_mode . ".sslcommerz.com/validator/api/validationserverAPI.php";
     }
 
@@ -225,8 +224,7 @@ class SSLCommerz
                     }
 
                 } else {
-
-                    $this->error = "Invalid Credential!";
+                    $this->error = $this->sslc_data['failedreason'] ?? "Invalid Credential!";
                     return $this->error;
                 }
 
@@ -242,7 +240,7 @@ class SSLCommerz
 
     }
 
-    public function orderValidate($trx_id = '', $amount = 0, $currency = "BDT", $post_data)
+    public function orderValidate($trx_id = '', $amount = 0, $currency = "BDT", $post_data = [])
     {
         if ($post_data == '' && $trx_id == '' && !is_array($post_data)) {
             $this->error = "Please provide valid transaction ID and post request data";
@@ -420,7 +418,7 @@ class SSLCommerz
     }
 
     # FUNCTION TO CHECK HASH VALUE
-    protected function SSLCOMMERZ_hash_varify($store_passwd = "", $post_data)
+    protected function SSLCOMMERZ_hash_varify($store_passwd = "", $post_data = [])
     {
 
         if (isset($post_data) && isset($post_data['verify_sign']) && isset($post_data['verify_key'])) {

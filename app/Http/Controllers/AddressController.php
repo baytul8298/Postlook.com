@@ -15,7 +15,7 @@ class AddressController extends Controller
      */
     public function index()
     {
-        //
+        return view('frontend.user.customer.addresses');
     }
 
     /**
@@ -84,7 +84,16 @@ class AddressController extends Controller
      */
     public function update(Request $request, $id)
     {
-        //
+        $address = Address::where('id', $id)->where('user_id', Auth::user()->id)->firstOrFail();
+        $address->address = $request->address;
+        $address->country = $request->country;
+        $address->city = $request->city;
+        $address->postal_code = $request->postal_code;
+        $address->phone = $request->phone;
+        $address->save();
+
+        flash(translate('Address updated successfully!'))->success();
+        return back();
     }
 
     /**
@@ -95,9 +104,10 @@ class AddressController extends Controller
      */
     public function destroy($id)
     {
-        $address = Address::findOrFail($id);
+        $address = Address::where('id', $id)->where('user_id', Auth::user()->id)->firstOrFail();
         if(!$address->set_default){
             $address->delete();
+            flash(translate('Address deleted successfully!'))->success();
             return back();
         }
         flash(translate('Default address can not be deleted'))->warning();
@@ -109,10 +119,11 @@ class AddressController extends Controller
             $address->set_default = 0;
             $address->save();
         }
-        $address = Address::findOrFail($id);
+        $address = Address::where('id', $id)->where('user_id', Auth::user()->id)->firstOrFail();
         $address->set_default = 1;
         $address->save();
 
+        flash(translate('Default address updated!'))->success();
         return back();
     }
 }

@@ -271,18 +271,77 @@
 {{--                                </div>--}}
 {{--                            </div>--}}
 {{--                        </div>--}}
-                        <input type="hidden" name="min_price" value="">
-                        <input type="hidden" name="max_price" value="">
+                        <input type="hidden" name="min_price" value="{{ $min_price ?? '' }}">
+                        <input type="hidden" name="max_price" value="{{ $max_price ?? '' }}">
+
+                        <!-- Page-Specific Search Bar with Live Word-Matching Suggestions -->
+                        <div class="bg-white shadow-sm rounded p-3 mb-3 position-relative" id="listing-search-wrapper">
+                            <div class="d-flex align-items-center" style="gap: 8px;">
+                                <div class="position-relative flex-grow-1">
+                                    <input
+                                        type="text"
+                                        id="listing-search-input"
+                                        name="q"
+                                        value="{{ $query ?? '' }}"
+                                        class="form-control"
+                                        placeholder="{{ translate('Search products by name (e.g. pant, shirt)...') }}"
+                                        autocomplete="off"
+                                        style="height: 40px; margin: 0; padding-right: 34px;"
+                                    >
+                                    @if(!empty($query))
+                                        <button
+                                            type="button"
+                                            id="listing-search-clear"
+                                            class="btn btn-link p-0 position-absolute text-muted"
+                                            title="{{ translate('Clear search') }}"
+                                            style="right: 10px; top: 50%; transform: translateY(-50%); margin: 0; border: none;"
+                                        >
+                                            <i class="las la-times fs-16"></i>
+                                        </button>
+                                    @endif
+                                </div>
+                                <button type="submit" class="btn btn-dark px-3 px-md-4 d-inline-flex align-items-center justify-content-center" style="height: 40px; margin: 0; white-space: nowrap;" title="{{ translate('Search') }}">
+                                    <i class="las la-search mr-md-1 fs-16"></i>
+                                    <span class="d-none d-md-inline">{{ translate('Search') }}</span>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary d-xl-none px-3" data-toggle="class-toggle" data-target=".aiz-filter-sidebar" style="height: 40px; margin: 0;" title="{{ translate('Filters') }}">
+                                    <i class="las la-filter fs-18"></i>
+                                </button>
+                            </div>
+
+                            <!-- Suggestion Dropdown -->
+                            <div id="listing-search-suggestions" class="d-none position-absolute bg-white border rounded shadow-lg w-100" style="left: 0; top: 100%; z-index: 1020; max-height: 360px; overflow-y: auto;"></div>
+                        </div>
+
                         <div class="row gutters-5 row-cols-xxl-4 row-cols-xl-3 row-cols-lg-4 row-cols-md-3 row-cols-2">
-                            @foreach ($products as $key => $product)
+                            @forelse ($products as $key => $product)
+                                @php
+                                    $productColors = json_decode($product->colors ?? '[]', true) ?: [];
+                                    $defaultCardImg = uploaded_asset($product->thumbnail_img);
+                                    $colorImgMap = [];
+                                    if (count($productColors) > 0) {
+                                        foreach ($productColors as $hex) {
+                                            $cObj = \App\Color::where('code', $hex)->first();
+                                            if ($cObj) {
+                                                $stockWithImg = $product->stocks->first(function ($s) use ($cObj) {
+                                                    return $s->image && str_starts_with((string) $s->variant, $cObj->name);
+                                                });
+                                                if ($stockWithImg) {
+                                                    $colorImgMap[$hex] = uploaded_asset($stockWithImg->image);
+                                                }
+                                            }
+                                        }
+                                    }
+                                @endphp
                                 <div class="col mb-3">
-                                    <div class="aiz-card-box h-100 border border-light rounded shadow-sm hov-shadow-md has-transition bg-white">
+                                    <div class="aiz-card-box h-100 d-flex flex-column border border-light rounded shadow-sm hov-shadow-md has-transition bg-white">
                                         <div class="position-relative">
                                             <a href="{{ route('product', $product->slug) }}" class="d-block">
                                                 <img
+                                                    id="listing-card-img-{{ $product->id }}"
                                                     class="img-fit lazyload mx-auto h-160px h-md-220px h-xl-270px h-xxl-250px"
                                                     src="{{ static_asset('assets/img/placeholder.jpg') }}"
-                                                    data-src="{{ uploaded_asset($product->thumbnail_img) }}"
+                                                    data-src="{{ $defaultCardImg }}"
                                                     alt="{{  $product->getTranslation('name')  }}"
                                                     onerror="this.onerror=null;this.src='{{ static_asset('assets/img/placeholder.jpg') }}';"
                                                 >
@@ -299,30 +358,62 @@
                                                 </a>
                                             </div>
                                         </div>
-                                        <div class="p-md-3 p-2 text-left">
-                                            <div class="fs-15">
-                                                @if(home_base_price($product->id) != home_discounted_base_price($product->id))
-                                                    <del class="fw-600 opacity-50 mr-1">{{ home_base_price($product->id) }}</del>
-                                                @endif
-                                                <span class="fw-700 text-primary">{{ home_discounted_base_price($product->id) }}</span>
-                                            </div>
-                                            <div class="rating rating-sm mt-1">
-                                                {{ renderStarRating($product->rating) }}
-                                            </div>
-                                            <h3 class="fw-600 fs-13 text-truncate-2 lh-1-4 mb-0">
-                                                <a href="{{ route('product', $product->slug) }}" class="d-block text-reset">{{ $product->getTranslation('name') }}</a>
-                                            </h3>
-
-                                            @if (\App\Addon::where('unique_identifier', 'club_point')->first() != null && \App\Addon::where('unique_identifier', 'club_point')->first()->activated)
-                                                <div class="rounded px-2 mt-2 bg-soft-primary border-soft-primary border">
-                                                    {{ translate('Club Point') }}:
-                                                    <span class="fw-700 float-right">{{ $product->earn_point }}</span>
+                                        <div class="aura-card-body text-left">
+                                            @if(count($productColors) > 0)
+                                                <div class="d-flex align-items-center flex-wrap mb-2" style="gap: 5px;">
+                                                    @foreach(array_slice($productColors, 0, 6) as $idx => $hex)
+                                                        @php
+                                                            $cName = optional(\App\Color::where('code', $hex)->first())->name;
+                                                            $cImg = $colorImgMap[$hex] ?? $defaultCardImg;
+                                                        @endphp
+                                                        <button
+                                                            type="button"
+                                                            class="listing-color-swatch p-0 rounded-circle {{ $idx === 0 ? 'active' : '' }}"
+                                                            style="width: 14px; height: 14px; background-color: {{ $hex }}; border: 1px solid #d4d4d4; cursor: pointer; margin: 0;"
+                                                            title="{{ $cName }}"
+                                                            onclick="var img = document.getElementById('listing-card-img-{{ $product->id }}'); if (img) { img.src = '{{ $cImg }}'; } $(this).siblings('.listing-color-swatch').removeClass('active'); $(this).addClass('active');"
+                                                        ></button>
+                                                    @endforeach
                                                 </div>
                                             @endif
+
+                                            <a href="{{ route('product', $product->slug) }}" class="aura-card-title text-truncate text-decoration-none">
+                                                {{ $product->getTranslation('name') }}
+                                            </a>
+                                            <div class="aura-card-subtitle text-truncate mb-3">
+                                                {{ $product->getTranslation('subtitle') ?: ($product->fabric_composition ?: translate('Atelier Essential')) }}
+                                            </div>
+
+                                            <div class="mt-auto d-flex align-items-center justify-content-between pt-2 border-top" style="border-color: var(--aura-border, #e9ecef) !important;">
+                                                <div>
+                                                    <span class="fw-600 fs-14" style="color: var(--aura-text, #111);">{{ home_discounted_base_price($product->id) }}</span>
+                                                    @if(home_base_price($product->id) != home_discounted_base_price($product->id))
+                                                        <del class="fs-11 ml-1" style="color: var(--aura-muted, #6c757d);">{{ home_base_price($product->id) }}</del>
+                                                    @endif
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onclick="showAddToCartModal({{ $product->id }})"
+                                                    class="btn btn-link p-0 fs-11 fw-600 text-uppercase text-dark text-decoration-none"
+                                                    style="margin: 0; letter-spacing: 0.1em;"
+                                                >
+                                                    {{ translate('View') }}
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            @endforeach
+                            @empty
+                                <div class="col-12">
+                                    <div class="bg-white rounded shadow-sm p-5 text-center">
+                                        <p class="fs-15 fw-600 mb-2">{{ translate('No products found') }}</p>
+                                        @if(!empty($query))
+                                            <p class="fs-13 text-muted mb-3">{{ translate('Try another keyword or clear your search filter.') }}</p>
+                                            <a href="{{ route('search') }}" class="btn btn-sm btn-dark">{{ translate('Show All Products') }}</a>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforelse
                         </div>
                         <div class="aiz-pagination aiz-pagination-center mt-4">
                             {{ $products->links() }}
@@ -332,6 +423,28 @@
             </form>
         </div>
     </section>
+
+    <style>
+        .listing-color-swatch.active {
+            outline: 2px solid #111;
+            outline-offset: 1px;
+        }
+        .listing-suggestion-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f1f1;
+            transition: background-color 0.15s ease;
+        }
+        .listing-suggestion-item:hover {
+            background-color: #f8f9fa;
+        }
+        .listing-suggestion-item:last-child {
+            border-bottom: none;
+        }
+    </style>
 
 @endsection
 
@@ -345,5 +458,97 @@
             $('input[name=max_price]').val(arg[1]);
             filter();
         }
+
+        (function(){
+            var $input = $('#listing-search-input');
+            var $box = $('#listing-search-suggestions');
+            var timer = null;
+
+            function escapeHtml(str) {
+                return $('<div>').text(str || '').html();
+            }
+
+            function renderSuggestions(items, query) {
+                if (!items || items.length === 0) {
+                    $box.html(
+                        '<div class="p-3 text-center text-muted fs-13">' +
+                        '{{ translate("No matching products found for") }} <strong>"' + escapeHtml(query) + '"</strong>' +
+                        '</div>'
+                    ).removeClass('d-none');
+                    return;
+                }
+
+                var html = '';
+                items.forEach(function(item) {
+                    var priceHtml = '<span class="fw-700 text-primary fs-13">' + escapeHtml(item.price) + '</span>';
+                    if (item.base_price && item.base_price !== item.price) {
+                        priceHtml += ' <del class="text-muted fs-11 ml-1">' + escapeHtml(item.base_price) + '</del>';
+                    }
+                    html +=
+                        '<div class="listing-suggestion-item" data-id="' + item.id + '" data-name="' + escapeHtml(item.name) + '">' +
+                            '<img src="' + escapeHtml(item.thumbnail) + '" alt="" style="width: 42px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0;" onerror="this.onerror=null;this.src=\'{{ static_asset("assets/img/placeholder.jpg") }}\';">' +
+                            '<div class="flex-grow-1 min-width-0">' +
+                                '<div class="fs-13 fw-600 text-dark text-truncate">' + escapeHtml(item.name) + '</div>' +
+                                '<div>' + priceHtml + '</div>' +
+                            '</div>' +
+                            '<span class="badge badge-light border fs-10 text-uppercase">{{ translate("View") }}</span>' +
+                        '</div>';
+                });
+
+                html +=
+                    '<div class="p-2 text-center bg-light border-top">' +
+                        '<button type="button" class="btn btn-link btn-sm fs-12 fw-600 text-dark p-0" id="listing-search-all-btn">' +
+                            '{{ translate("Show all results for") }} "' + escapeHtml(query) + '"' +
+                        '</button>' +
+                    '</div>';
+
+                $box.html(html).removeClass('d-none');
+            }
+
+            $input.on('input', function() {
+                var q = $.trim($(this).val());
+                clearTimeout(timer);
+                if (q.length < 1) {
+                    $box.addClass('d-none').empty();
+                    return;
+                }
+                timer = setTimeout(function() {
+                    $.get('{{ route('search.suggestions') }}', { q: q }, function(data) {
+                        renderSuggestions(data, q);
+                    });
+                }, 180);
+            });
+
+            $input.on('focus', function() {
+                if ($.trim($(this).val()).length > 0 && $box.children().length > 0) {
+                    $box.removeClass('d-none');
+                }
+            });
+
+            $(document).on('click', '.listing-suggestion-item', function() {
+                var id = $(this).data('id');
+                $box.addClass('d-none');
+                if (id) {
+                    showAddToCartModal(id);
+                }
+            });
+
+            $(document).on('click', '#listing-search-all-btn', function() {
+                $box.addClass('d-none');
+                $('#search-form').submit();
+            });
+
+            $('#listing-search-clear').on('click', function() {
+                $input.val('');
+                $box.addClass('d-none').empty();
+                $('#search-form').submit();
+            });
+
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('#listing-search-wrapper').length) {
+                    $box.addClass('d-none');
+                }
+            });
+        })();
     </script>
 @endsection

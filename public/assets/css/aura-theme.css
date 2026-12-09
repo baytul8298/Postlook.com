@@ -632,3 +632,310 @@ body.aura-body {
 .aura-footer a:hover {
     color: #FFFFFF;
 }
+
+/* Header Profile Hover Dropdown */
+.aura-profile-dropdown {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.aura-profile-trigger {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 2px;
+    transition: color 0.2s ease;
+}
+
+.aura-profile-dropdown:hover .aura-profile-trigger {
+    color: #ff3f6c !important;
+}
+
+.aura-profile-menu {
+    position: absolute;
+    top: 100%;
+    right: -40px;
+    width: 220px;
+    background-color: #FFFFFF;
+    border: 1px solid var(--aura-border);
+    border-radius: 4px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.10);
+    padding: 16px 0 10px;
+    z-index: 1050;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.aura-profile-dropdown:hover .aura-profile-menu,
+.aura-profile-dropdown:focus-within .aura-profile-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.aura-profile-menu-header {
+    padding: 0 20px 14px;
+}
+
+.aura-profile-welcome {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--aura-text);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aura-profile-auth-links {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.aura-profile-auth-links a {
+    color: #ff3f6c;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+}
+
+.aura-profile-auth-links a:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+}
+
+.aura-profile-menu-divider {
+    height: 1px;
+    background-color: var(--aura-border);
+    margin: 0 0 8px;
+}
+
+.aura-profile-menu-links {
+    display: flex;
+    flex-direction: column;
+}
+
+.aura-profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 20px;
+    font-size: 13px;
+    color: #4A4A4A;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.aura-profile-menu-item i {
+    font-size: 16px;
+    color: #8C8C8C;
+    width: 18px;
+    text-align: center;
+}
+
+.aura-profile-menu-item:hover {
+    background-color: #FAF9F7;
+    color: var(--aura-text);
+    text-decoration: none;
+}
+
+.aura-profile-menu-item:hover i {
+    color: var(--aura-text);
+}
+
+/* Mobile & Tablet Responsive Refinements */
+@media (max-width: 1199.98px) {
+    .aura-footer {
+        padding-bottom: 88px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .aura-announcement {
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        padding: 6px 0;
+        text-align: center;
+    }
+
+    .aura-brand-wordmark {
+        font-size: 20px;
+        letter-spacing: 0.16em;
+    }
+
+    .aura-hero {
+        padding: 28px 0 36px;
+    }
+
+    .aura-hero-title {
+        font-size: clamp(2rem, 7.5vw, 2.75rem);
+        margin: 10px 0 12px;
+    }
+
+    .aura-hero-subtitle {
+        font-size: 13.5px;
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
+
+    .aura-hero-stats {
+        margin-top: 24px;
+        padding-top: 16px;
+    }
+
+    .aura-hero-stat-val {
+        font-size: 18px;
+    }
+
+    .aura-hero-stat-lbl {
+        font-size: 10px;
+        line-height: 1.3;
+    }
+
+    .aura-hero-img-wrap {
+        aspect-ratio: 4 / 4.4;
+    }
+
+    .aura-hero-pill {
+        top: 10px;
+        right: 10px;
+        font-size: 9px;
+        padding: 5px 10px;
+    }
+
+    .aura-section {
+        padding: 40px 0;
+    }
+
+    .aura-section-title {
+        font-size: clamp(1.6rem, 5.5vw, 2.1rem);
+    }
+
+    .aura-filter-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+
+    .aura-filter-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .aura-filter-tab {
+        flex-shrink: 0;
+        padding: 6px 12px;
+    }
+
+    .aura-archive-banner {
+        padding: 18px 16px;
+        margin-top: 16px;
+        text-align: center;
+    }
+
+    .aura-archive-banner .aura-btn-dark {
+        width: 100%;
+    }
+
+    .aura-lookbook-section {
+        padding: 48px 0;
+    }
+
+    .aura-lookbook-canvas img {
+        max-height: 380px;
+    }
+
+    .aura-hotspot-pin {
+        width: 26px;
+        height: 26px;
+        font-size: 10px;
+    }
+
+    .aura-lookbook-hint {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        right: auto;
+        border-radius: 0 0 4px 4px;
+        padding: 10px 12px;
+        font-size: 11px;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .aura-craft-card {
+        padding: 18px 16px;
+    }
+
+    .aura-press-strip {
+        padding: 20px 0;
+        margin-bottom: 24px;
+    }
+
+    .aura-press-name {
+        font-size: 16px;
+        letter-spacing: 0.12em;
+    }
+
+    .aura-review-card {
+        padding: 18px;
+    }
+
+    .aura-newsletter {
+        padding: 44px 0;
+    }
+
+    .aura-footer {
+        padding: 42px 0 88px;
+    }
+
+    .aura-header-logo {
+        transform: scale(1.4) !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .aura-hero-cta-group .aura-btn-dark,
+    .aura-hero-cta-group .aura-btn-outline {
+        flex: 1 1 auto;
+        padding: 11px 14px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+    }
+
+    .aura-hero-spotlight {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        max-width: none;
+        padding: 8px 10px;
+        gap: 10px;
+    }
+
+    .aura-discipline-overlay {
+        padding: 12px;
+    }
+
+    .aura-discipline-title {
+        font-size: 16px;
+    }
+
+    .aura-discipline-tagline {
+        font-size: 10px;
+    }
+
+    .aura-profile-menu {
+        right: -12px;
+    }
+
+    .floating-cart-icon-box {
+        width: 40px;
+        height: 38px;
+    }
+
+    .floating-cart-icon-box i {
+        font-size: 18px !important;
+    }
+}

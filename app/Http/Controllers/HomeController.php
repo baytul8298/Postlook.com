@@ -70,20 +70,26 @@ class HomeController extends Controller
 
     public function cart_login(Request $request)
     {
-        $user = User::whereIn('user_type', ['customer', 'seller'])->where('email', $request->email)->orWhere('phone', $request->email)->first();
-        if($user != null){
-            if(Hash::check($request->password, $user->password)){
-                if($request->has('remember')){
-                    auth()->login($user, true);
-                }
-                else{
-                    auth()->login($user, false);
-                }
-            }
-            else {
-                flash(translate('Invalid email or password!'))->warning();
-            }
+        $request->validate([
+            'email' => 'required|string',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::whereIn('user_type', ['customer', 'seller'])
+            ->where(function ($query) use ($request) {
+                $query->where('email', $request->email)
+                    ->orWhere('phone', $request->email);
+            })
+            ->first();
+
+        if ($user != null && Hash::check($request->password, $user->password)) {
+            app(\App\Http\Controllers\Auth\LoginController::class)
+                ->startOtpLogin($request, $user, $request->has('remember'), url()->previous());
+
+            return redirect()->route('login.otp');
         }
+
+        flash(translate('Invalid email or password!'))->warning();
         return back();
     }
 
@@ -143,20 +149,99 @@ class HomeController extends Controller
         }
 
         $user = Auth::user();
-        $user->name = $request->name;
-        $user->address = $request->address;
-        $user->country = $request->country;
-        $user->city = $request->city;
-        $user->postal_code = $request->postal_code;
-        $user->phone = $request->phone;
+        if($request->has('name') && $request->name != null){
+            $user->name = $request->name;
+        }
+        if($request->has('email') && $request->email != null && $request->email != $user->email){
+            $request->validate([
+                'email' => 'required|email|unique:users,email,'.$user->id,
+            ]);
+            $user->email = $request->email;
+        }
+        if($request->has('address')){
+            $user->address = $request->address;
+        }
+        if($request->has('country')){
+            $user->country = $request->country;
+        }
+        if($request->has('city')){
+            $user->city = $request->city;
+        }
+        if($request->has('postal_code')){
+            $user->postal_code = $request->postal_code;
+        }
+        if($request->has('phone')){
+            $user->phone = $request->phone;
+        }
 
         if($request->new_password != null && ($request->new_password == $request->confirm_password)){
             $user->password = Hash::make($request->new_password);
         }
-        $user->avatar_original = $request->photo;
+        if($request->has('photo')){
+            $user->avatar_original = $request->photo;
+        }
 
         if($user->save()){
             flash(translate('Your Profile has been updated successfully!'))->success();
+            return back();
+        }
+
+        flash(translate('Sorry! Something went wrong.'))->error();
+        return back();
+    }
+
+    public function customer_settings()
+    {
+        if(Auth::user()->user_type == 'customer'){
+            return view('frontend.user.customer.settings');
+        }
+        abort(404);
+    }
+
+    public function customer_update_password(Request $request)
+    {
+        if(env('DEMO_MODE') == 'On'){
+            flash(translate('Sorry! the action is not permitted in demo '))->error();
+            return back();
+        }
+
+        $request->validate([
+            'current_password' => 'required',
+            'new_password' => 'required|min:6|same:confirm_password',
+            'confirm_password' => 'required',
+        ]);
+
+        $user = Auth::user();
+        if(!Hash::check($request->current_password, $user->password)){
+            flash(translate('Current password does not match!'))->error();
+            return back();
+        }
+
+        $user->password = Hash::make($request->new_password);
+        if($user->save()){
+            flash(translate('Password updated successfully!'))->success();
+            return back();
+        }
+
+        flash(translate('Sorry! Something went wrong.'))->error();
+        return back();
+    }
+
+    public function customer_update_phone(Request $request)
+    {
+        if(env('DEMO_MODE') == 'On'){
+            flash(translate('Sorry! the action is not permitted in demo '))->error();
+            return back();
+        }
+
+        $request->validate([
+            'phone' => 'required|string|max:20',
+        ]);
+
+        $user = Auth::user();
+        $user->phone = $request->phone;
+        if($user->save()){
+            flash(translate('Phone number updated successfully!'))->success();
             return back();
         }
 
@@ -535,7 +620,14 @@ class HomeController extends Controller
         if($query != null){
             $searchController = new SearchController;
             $searchController->store($request);
-            $products = $products->where('name', 'like', '%'.$query.'%')->orWhere('tags', 'like', '%'.$query.'%');
+            $words = array_values(array_filter(preg_split('/\s+/', trim($query))));
+            $products = $products->where(function ($q) use ($words, $query) {
+                $q->where(function ($nameQ) use ($words) {
+                    foreach ($words as $word) {
+                        $nameQ->where('name', 'like', '%'.$word.'%');
+                    }
+                })->orWhere('tags', 'like', '%'.$query.'%');
+            });
         }
 
         if($sort_by != null){
@@ -640,9 +732,39 @@ class HomeController extends Controller
         }
 
 
-        $products = filter_products($products)->paginate(12)->appends(request()->query());
+        $products = filter_products($products)->paginate(32)->appends(request()->query());
 
         return view('frontend.product_listing', compact('products', 'query', 'category_id', 'brand_id', 'sort_by', 'seller_id','min_price', 'max_price', 'attributes', 'selected_attributes', 'all_colors', 'selected_color'));
+    }
+
+    public function searchSuggestions(Request $request)
+    {
+        $query = trim((string) $request->get('q', ''));
+        if ($query === '') {
+            return response()->json([]);
+        }
+
+        $words = array_values(array_filter(preg_split('/\s+/', $query)));
+        $productsQuery = filter_products(Product::where('published', 1));
+        foreach ($words as $word) {
+            $productsQuery->where('name', 'like', '%'.$word.'%');
+        }
+
+        $products = $productsQuery->orderBy('product_sl', 'asc')->limit(10)->get();
+
+        $results = $products->map(function ($product) {
+            return [
+                'id' => $product->id,
+                'name' => $product->getTranslation('name'),
+                'slug' => $product->slug,
+                'url' => route('product', $product->slug),
+                'thumbnail' => uploaded_asset($product->thumbnail_img),
+                'price' => home_discounted_base_price($product->id),
+                'base_price' => home_base_price($product->id),
+            ];
+        })->values();
+
+        return response()->json($results);
     }
 
      public function searchBrand(Request $request, $category_id = null, $brand_id = null)
@@ -682,7 +804,14 @@ class HomeController extends Controller
         if($query != null){
             $searchController = new SearchController;
             $searchController->store($request);
-            $products = $products->where('name', 'like', '%'.$query.'%')->orWhere('tags', 'like', '%'.$query.'%');
+            $words = array_values(array_filter(preg_split('/\s+/', trim($query))));
+            $products = $products->where(function ($q) use ($words, $query) {
+                $q->where(function ($nameQ) use ($words) {
+                    foreach ($words as $word) {
+                        $nameQ->where('name', 'like', '%'.$word.'%');
+                    }
+                })->orWhere('tags', 'like', '%'.$query.'%');
+            });
         }
 
         if($sort_by != null){

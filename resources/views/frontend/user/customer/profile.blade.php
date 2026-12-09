@@ -1,257 +1,178 @@
 @extends('frontend.layouts.app')
 
-@section('content')
+@section('customer_panel', true)
 
-    <section class="py-5">
-        <div class="container">
-            <div class="d-flex align-items-start">
-                @include('frontend.inc.user_side_nav')
-                <div class="aiz-user-panel">
-                    <div class="aiz-titlebar mt-2 mb-4">
-                      <div class="row align-items-center">
-                        <div class="col-md-6">
-                            <h1 class="h3">{{ translate('Manage Profile') }}</h1>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Basic Info-->
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0 h6">{{ translate('Basic Info')}}</h5>
-                        </div>
-                        <div class="card-body">
-                            <form action="{{ route('customer.profile.update') }}" method="POST" enctype="multipart/form-data">
-                                @csrf
-                                <div class="form-group row">
-                                    <label class="col-md-2 col-form-label">{{ translate('Your Name') }}</label>
-                                    <div class="col-md-10">
-                                        <input type="text" class="form-control" placeholder="{{ translate('Your Name') }}" name="name" value="{{ Auth::user()->name }}">
-                                    </div>
-                                </div>
-
-                                <div class="form-group row">
-                                    <label class="col-md-2 col-form-label">{{ translate('Your Phone') }}</label>
-                                    <div class="col-md-10">
-                                        <input type="text" class="form-control" placeholder="{{ translate('Your Phone')}}" name="phone" value="{{ Auth::user()->phone }}">
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <label class="col-md-2 col-form-label">{{ translate('Photo') }}</label>
-                                    <div class="col-md-10">
-                                        <div class="input-group" data-toggle="aizuploader" data-type="image">
-                                            <div class="input-group-prepend">
-                                                <div class="input-group-text bg-soft-secondary font-weight-medium">{{ translate('Browse')}}</div>
-                                            </div>
-                                            <div class="form-control file-amount">{{ translate('Choose File') }}</div>
-                                            <input type="hidden" name="photo" value="{{ Auth::user()->avatar_original }}" class="selected-files">
-                                        </div>
-                                        <div class="file-preview box sm">
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <label class="col-md-2 col-form-label">{{ translate('Your Password') }}</label>
-                                    <div class="col-md-10">
-                                        <input type="password" class="form-control" placeholder="{{ translate('New Password') }}" name="new_password">
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <label class="col-md-2 col-form-label">{{ translate('Confirm Password') }}</label>
-                                    <div class="col-md-10">
-                                        <input type="password" class="form-control" placeholder="{{ translate('Confirm Password') }}" name="confirm_password">
-                                    </div>
-                                </div>
-
-                                <div class="form-group mb-0 text-right">
-                                    <button type="submit" class="btn btn-primary">{{translate('Update Profile')}}</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- Address -->
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0 h6">{{ translate('Address')}}</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="row gutters-10">
-                                @foreach (Auth::user()->addresses as $key => $address)
-                                    <div class="col-lg-6">
-                                        <div class="border p-3 pr-5 rounded mb-3 position-relative">
-                                            <div>
-                                                <span class="w-50 fw-600">{{ translate('Address') }}:</span>
-                                                <span class="ml-2">{{ $address->address }}</span>
-                                            </div>
-                                            <div>
-                                                <span class="w-50 fw-600">{{ translate('Postal Code') }}:</span>
-                                                <span class="ml-2">{{ $address->postal_code }}</span>
-                                            </div>
-                                            <div>
-                                                <span class="w-50 fw-600">{{ translate('City') }}:</span>
-                                                <span class="ml-2">{{ $address->city }}</span>
-                                            </div>
-                                            <div>
-                                                <span class="w-50 fw-600">{{ translate('Country') }}:</span>
-                                                <span class="ml-2">{{ $address->country }}</span>
-                                            </div>
-                                            <div>
-                                                <span class="w-50 fw-600">{{ translate('Phone') }}:</span>
-                                                <span class="ml-2">{{ $address->phone }}</span>
-                                            </div>
-                                            @if ($address->set_default)
-                                                <div class="position-absolute right-0 bottom-0 pr-2 pb-3">
-                                                    <span class="badge badge-inline badge-primary">{{ translate('Default') }}</span>
-                                                </div>
-                                            @endif
-                                            <div class="dropdown position-absolute right-0 top-0">
-                                                <button class="btn bg-gray px-2" type="button" data-toggle="dropdown">
-                                                    <i class="la la-ellipsis-v"></i>
-                                                </button>
-                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                                                    @if (!$address->set_default)
-                                                        <a class="dropdown-item" href="{{ route('addresses.set_default', $address->id) }}">{{ translate('Make This Default') }}</a>
-                                                    @endif
-                                                    <a class="dropdown-item" href="{{ route('addresses.destroy', $address->id) }}">{{ translate('Delete') }}</a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                                <div class="col-lg-6 mx-auto" onclick="add_new_address()">
-                                    <div class="border p-3 rounded mb-3 c-pointer text-center bg-light">
-                                        <i class="la la-plus la-2x"></i>
-                                        <div class="alpha-7">{{ translate('Add New Address') }}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Email Change -->
-                    <div class="card">
-                        <div class="card-header">
-                            <h5 class="mb-0 h6">{{ translate('Change your email')}}</h5>
-                        </div>
-                        <div class="card-body">
-                            <form action="{{ route('user.change.email') }}" method="POST">
-                                @csrf
-                                <div class="row">
-                                    <div class="col-md-2">
-                                        <label>{{ translate('Your Email') }}</label>
-                                    </div>
-                                    <div class="col-md-10">
-                                        <div class="input-group mb-3">
-                                          <input type="email" class="form-control" placeholder="{{ translate('Your Email')}}" name="email" value="{{ Auth::user()->email }}" />
-                                          <div class="input-group-append">
-                                             <button type="button" class="btn btn-outline-secondary new-email-verification">
-                                                 <span class="d-none loading">
-                                                     <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                                                     {{ translate('Sending Email...') }}
-                                                 </span>
-                                                 <span class="default">{{ translate('Verify') }}</span>
-                                             </button>
-                                          </div>
-                                        </div>
-                                        <div class="form-group mb-0 text-right">
-                                            <button type="submit" class="btn btn-primary">{{translate('Update Email')}}</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-    </section>
-
+@section('css')
+<style>
+    .cp-profile-avatar-lg {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #0d1117;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        font-weight: 700;
+        margin: 0 auto 16px;
+        overflow: hidden;
+    }
+    .cp-profile-avatar-lg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .cp-form-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #344054;
+        margin-bottom: 6px;
+        display: block;
+    }
+    .cp-form-control {
+        height: 42px;
+        border: 1px solid #d0d5dd !important;
+        border-radius: 8px !important;
+        padding: 8px 14px !important;
+        font-size: 14px !important;
+        color: #101828;
+        margin: 0 !important;
+        width: 100%;
+    }
+    .cp-form-control:focus {
+        border-color: #1f242d !important;
+        box-shadow: 0 0 0 3px rgba(31, 36, 45, 0.08) !important;
+    }
+    .cp-phone-box {
+        border: 1px solid #eaecf0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        background: #ffffff;
+    }
+</style>
 @endsection
 
-@section('modal')
-    <div class="modal fade" id="new-address-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">{{ translate('New Address') }}</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form class="form-default" role="form" action="{{ route('addresses.store') }}" method="POST">
-                    @csrf
-                    <div class="modal-body">
-                        <div class="p-3">
-                            <div class="row">
-                                <label class="col-md-2 col-form-label">{{ translate('Address') }}</label>
-                                <div class="col-md-10">
-                                    <textarea class="form-control  mb-3" placeholder="{{ translate('Your Address') }}" rows="1" name="address" required></textarea>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <label class="col-md-2 col-form-label">{{ translate('Country') }}</label>
-                                <div class="col-md-10">
-                                    <div class="mb-3">
-                                        <select class="form-control aiz-selectpicker" data-live-search="true" data-placeholder="{{translate('Select your country')}}" name="country" required>
-                                            @foreach (\App\Country::where('status', 1)->get() as $key => $country)
-                                                <option value="{{ $country->name }}">{{ $country->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <label class="col-md-2 col-form-label">{{ translate('City') }}</label>
-                                <div class="col-md-10">
-                                    <input type="text" class="form-control mb-3" placeholder="{{ translate('Your City')}}" name="city" value="" required>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <label class="col-md-2 col-form-label">{{ translate('Postal code') }}</label>
-                                <div class="col-md-10">
-                                    <input type="text" class="form-control mb-3" placeholder="{{ translate('Your Postal Code')}}" name="postal_code" value="" required>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <label class="col-md-2 col-form-label">{{ translate('Phone') }}</label>
-                                <div class="col-md-10">
-                                    <input type="text" class="form-control mb-3" placeholder="{{ translate('Your phone number')}}" name="phone" value="" required>
-                                </div>
-                            </div>
-                            <div class="form-group text-right">
-                                <button type="submit" class="btn btn-sm btn-primary">{{translate('Save')}}</button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+@section('content')
+@php
+    $user = Auth::user();
+    $words = preg_split('/\s+/', trim($user->name));
+    $initials = '';
+    foreach (array_slice($words, 0, 2) as $w) {
+        $initials .= strtoupper(substr($w, 0, 1));
+    }
+    if (strlen($initials) < 2 && strlen($user->name) >= 2) {
+        $initials = strtoupper(substr($user->name, 0, 2));
+    }
+@endphp
 
+<section class="cp-page-section">
+    <div class="container">
+        <div class="mb-4">
+            <h1 class="cp-page-title">{{ translate('My Profile') }}</h1>
+            <p class="cp-page-subtitle">{{ translate('Manage your personal information') }}</p>
+        </div>
+
+        <div class="row">
+            <!-- Left Summary Card -->
+            <div class="col-lg-4 mb-4 mb-lg-0">
+                <div class="card p-4 text-center">
+                    <div class="cp-profile-avatar-lg">
+                        @if ($user->avatar_original != null)
+                            <img src="{{ uploaded_asset($user->avatar_original) }}" alt="{{ $user->name }}">
+                        @else
+                            {{ $initials }}
+                        @endif
+                    </div>
+                    <h4 class="fw-700 mb-1" style="font-size: 18px; color: #101828;">{{ $user->name }}</h4>
+                    <p class="text-muted fs-13 mb-1">{{ $user->email }}</p>
+                    @if($user->phone)
+                        <p class="text-muted fs-13 mb-0">
+                            <i class="las la-phone mr-1"></i>{{ $user->phone }}
+                        </p>
+                    @endif
+                    <hr class="my-4" style="border-color: #eaecf0;">
+                    <div class="text-muted fs-12">
+                        {{ translate('Member since') }} {{ $user->created_at ? $user->created_at->format('F Y') : '' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Personal Information & Phone Card -->
+            <div class="col-lg-8">
+                <div class="card p-4">
+                    <h5 class="fw-700 pb-3 mb-4 border-bottom" style="font-size: 16px; color: #101828; border-color: #eaecf0 !important;">
+                        {{ translate('Personal Information') }}
+                    </h5>
+
+                    <form action="{{ route('customer.profile.update') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        <div class="mb-3">
+                            <label class="cp-form-label">{{ translate('Full Name') }} <span class="text-danger">*</span></label>
+                            <input type="text" class="cp-form-control" name="name" value="{{ $user->name }}" placeholder="{{ translate('Full Name') }}" required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="cp-form-label">{{ translate('Email Address') }} <span class="text-danger">*</span></label>
+                            <input type="email" class="cp-form-control" name="email" value="{{ $user->email }}" placeholder="{{ translate('Email Address') }}" required>
+                        </div>
+
+                        <div class="border-top pt-3 mb-4 text-right" style="border-color: #eaecf0 !important;">
+                            <button type="submit" class="cp-btn-dark">
+                                <i class="las la-save fs-16"></i>
+                                <span>{{ translate('Save Changes') }}</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Phone Number Section -->
+                    <h5 class="fw-700 pb-3 mb-3 border-bottom" style="font-size: 16px; color: #101828; border-color: #eaecf0 !important;">
+                        {{ translate('Phone Number') }}
+                    </h5>
+                    <p class="text-muted fs-13 mb-3">
+                        {{ translate('Changing your phone number requires OTP verification for security.') }}
+                    </p>
+                    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between" style="gap: 12px;">
+                        <div class="cp-phone-box flex-grow-1">
+                            <div class="text-muted fs-12 mb-1">{{ translate('Current Phone') }}</div>
+                            <div class="fw-700 fs-15" style="color: #101828;">{{ $user->phone ?: translate('Not set') }}</div>
+                        </div>
+                        <button type="button" class="cp-btn-light px-3 py-2" data-toggle="modal" data-target="#change-phone-modal">
+                            <i class="las la-edit fs-16"></i>
+                            <span>{{ translate('Change Phone') }}</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
+</section>
 @endsection
 
-@section('script')
-<script type="text/javascript">
-    function add_new_address(){
-        $('#new-address-modal').modal('show');
-    }
-
-    $('.new-email-verification').on('click', function() {
-        $(this).find('.loading').removeClass('d-none');
-        $(this).find('.default').addClass('d-none');
-        var email = $("input[name=email]").val();
-
-        $.post('{{ route('user.new.verify') }}', {_token:'{{ csrf_token() }}', email: email}, function(data){
-            data = JSON.parse(data);
-            $('.default').removeClass('d-none');
-            $('.loading').addClass('d-none');
-            if(data.status == 2)
-                AIZ.plugins.notify('warning', data.message);
-            else if(data.status == 1)
-                AIZ.plugins.notify('success', data.message);
-            else
-                AIZ.plugins.notify('danger', data.message);
-        });
-    });
-</script>
+@section('modal')
+<div class="modal fade" id="change-phone-modal" tabindex="-1" role="dialog" aria-labelledby="changePhoneModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 12px;">
+            <div class="modal-header border-bottom" style="border-color: #eaecf0 !important;">
+                <h5 class="modal-title fw-700" id="changePhoneModalLabel">{{ translate('Change Phone Number') }}</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form action="{{ route('customer.phone.update') }}" method="POST">
+                @csrf
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="cp-form-label">{{ translate('New Phone Number') }} <span class="text-danger">*</span></label>
+                        <input type="text" class="cp-form-control" name="phone" value="{{ Auth::user()->phone }}" placeholder="{{ translate('Enter phone number') }}" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-top" style="border-color: #eaecf0 !important;">
+                    <button type="button" class="cp-btn-light" data-dismiss="modal">{{ translate('Cancel') }}</button>
+                    <button type="submit" class="cp-btn-dark">{{ translate('Update Phone') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection

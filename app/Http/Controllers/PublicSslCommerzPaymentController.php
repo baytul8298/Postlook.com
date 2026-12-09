@@ -16,17 +16,12 @@ use App\Http\Controllers\WalletController;
 use App\CustomerPackage;
 use App\SellerPackage;
 use App\Http\Controllers\CustomerPackageController;
-session_start();
 
 class PublicSslCommerzPaymentController extends Controller
 {
 
     public function index(Request $request)
     {
-        
-        
-dd(Session::has('payment_type'));
-
             # Here you have to receive all the order data to initate the payment.
             # Lets your oder trnsaction informations are saving in a table called "orders"
             # In orders table order uniq identity is "order_id","order_status" field contain status of the transaction, "grand_total" is the order amount to be paid and "currency" is for storing Site Currency which will be checked with paid currency.
@@ -36,7 +31,7 @@ dd(Session::has('payment_type'));
                     $post_data = array();
                     $post_data['total_amount'] = $order->grand_total; # You cant not pay less than 10
                     $post_data['currency'] = "BDT";
-                    $post_data['tran_id'] = substr(md5($request->session()->get('order_id')), 0, 10); // tran_id must be unique
+                    $post_data['tran_id'] = substr(md5($request->session()->get('order_id') . '_' . uniqid()), 0, 16); // tran_id must be unique
 
                     $post_data['value_a'] = $post_data['tran_id'];
                     $post_data['value_b'] = $request->session()->get('order_id');
@@ -61,7 +56,7 @@ dd(Session::has('payment_type'));
                     $post_data = array();
                     $post_data['total_amount'] = $request->session()->get('payment_data')['amount']; # You cant not pay less than 10
                     $post_data['currency'] = "BDT";
-                    $post_data['tran_id'] = substr(md5(Auth::user()->id), 0, 10); // tran_id must be unique
+                    $post_data['tran_id'] = substr(md5(Auth::user()->id . '_' . uniqid()), 0, 16); // tran_id must be unique
 
                     $post_data['value_a'] = $post_data['tran_id'];
                     $post_data['value_b'] = json_encode($request->session()->get('payment_data'));
@@ -81,13 +76,14 @@ dd(Session::has('payment_type'));
                     $post_data['cus_postcode'] = $user->postal_code;
                     $post_data['cus_country'] = $user->country;
                     $post_data['cus_phone'] = $user->phone;
+                    $post_data['cus_email'] = $user->email;
                 }
                 elseif (Session::get('payment_type') == 'customer_package_payment') {
                     $customer_package = CustomerPackage::findOrFail(Session::get('payment_data')['customer_package_id']);
                     $post_data = array();
                     $post_data['total_amount'] = $customer_package->amount; # You cant not pay less than 10
                     $post_data['currency'] = "BDT";
-                    $post_data['tran_id'] = substr(md5(Auth::user()->id), 0, 10); // tran_id must be unique
+                    $post_data['tran_id'] = substr(md5(Auth::user()->id . '_' . uniqid()), 0, 16); // tran_id must be unique
 
                     $post_data['value_a'] = $post_data['tran_id'];
                     $post_data['value_b'] = json_encode($request->session()->get('payment_data'));
@@ -107,13 +103,14 @@ dd(Session::has('payment_type'));
                     $post_data['cus_postcode'] = $user->postal_code;
                     $post_data['cus_country'] = $user->country;
                     $post_data['cus_phone'] = $user->phone;
+                    $post_data['cus_email'] = $user->email;
                 }
                 elseif (Session::get('payment_type') == 'seller_package_payment') {
                     $seller_package = SellerPackage::findOrFail(Session::get('payment_data')['seller_package_id']);
                     $post_data = array();
                     $post_data['total_amount'] = $seller_package->amount; # You cant not pay less than 10
                     $post_data['currency'] = "BDT";
-                    $post_data['tran_id'] = substr(md5(Auth::user()->id), 0, 10); // tran_id must be unique
+                    $post_data['tran_id'] = substr(md5(Auth::user()->id . '_' . uniqid()), 0, 16); // tran_id must be unique
 
                     $post_data['value_a'] = $post_data['tran_id'];
                     $post_data['value_b'] = json_encode($request->session()->get('payment_data'));
@@ -133,6 +130,7 @@ dd(Session::has('payment_type'));
                     $post_data['cus_postcode'] = $user->postal_code;
                     $post_data['cus_country'] = $user->country;
                     $post_data['cus_phone'] = $user->phone;
+                    $post_data['cus_email'] = $user->email;
                 }
             }
 
@@ -140,6 +138,13 @@ dd(Session::has('payment_type'));
             $post_data['success_url'] = $server_name . "sslcommerz/success";
             $post_data['fail_url'] = $server_name . "sslcommerz/fail";
             $post_data['cancel_url'] = $server_name . "sslcommerz/cancel";
+            $post_data['ipn_url'] = $server_name . "sslcommerz/ipn";
+
+            # REQUIRED PRODUCT / SHIPPING INFO FOR V4 API
+            $post_data['shipping_method'] = $post_data['shipping_method'] ?? 'NO';
+            $post_data['product_name'] = $post_data['product_name'] ?? 'Order Payment';
+            $post_data['product_category'] = $post_data['product_category'] ?? 'General';
+            $post_data['product_profile'] = $post_data['product_profile'] ?? 'general';
 
             # SHIPMENT INFORMATION
             // $post_data['ship_name'] = 'ship_name';
@@ -206,36 +211,39 @@ dd(Session::has('payment_type'));
                 return $seller_package_controller->purchase_payment_done(json_decode($request->value_b), $payment);
             }
         }
+
+        flash(translate('Payment could not be verified. Please contact support if amount was deducted.'))->warning();
+        return redirect()->route('home');
     }
 
     public function fail(Request $request)
     {
         $request->session()->forget('order_id');
         $request->session()->forget('payment_data');
-        flash(translate('Payment Failed'))->success();
-        return redirect()->url()->previous();
+        flash(translate('Payment Failed'))->error();
+        return redirect()->route('home');
     }
 
      public function cancel(Request $request)
     {
         $request->session()->forget('order_id');
         $request->session()->forget('payment_data');
-        flash(translate('Payment cancelled'))->success();
-    	return redirect()->url()->previous();
+        flash(translate('Payment cancelled'))->warning();
+        return redirect()->route('home');
     }
 
      public function ipn(Request $request)
     {
         #Received all the payement information from the gateway
-      if($request->input('tran_id')) #Check transation id is posted or not.
+      if($request->input('tran_id') && $request->input('value_b')) #Check transation id is posted or not.
       {
 
           $tran_id = $request->input('tran_id');
 
         #Check order status in order tabel against the transaction id or order id.
-          $order = Order::findOrFail($request->session()->get('order_id'));
+          $order = Order::find($request->input('value_b'));
 
-                if($order->payment_status =='Pending')
+                if($order && $order->payment_status =='Pending')
                 {
                     $sslc = new SSLCommerz();
                     $validation = $sslc->orderValidate($tran_id, $order->grand_total, 'BDT', $request->all());

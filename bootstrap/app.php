@@ -68,6 +68,21 @@ return Application::configure(basePath: dirname(__DIR__))
             HttpsProtocol::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'sslcommerz/success',
+            'sslcommerz/cancel',
+            'sslcommerz/fail',
+            'sslcommerz/ipn',
+            'config_content',
+            'paytm*',
+            'payhere*',
+            'stripe*',
+            'iyzico*',
+            'payfast/checkout/notify',
+            'payfast/wallet/notify',
+            'payfast/customer_package_payment/notify',
+        ]);
+
         $middleware->api(append: [
             ThrottleRequests::class.':100,1',
         ]);

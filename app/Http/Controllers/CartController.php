@@ -102,6 +102,9 @@ class CartController extends Controller
         }
         else{
             $price = $product->unit_price;
+            if($product->digital != 1 && $product->current_stock < $request['quantity']){
+                return array('status' => 0, 'view' => view('frontend.partials.outOfStockCart')->render());
+            }
         }
 
         //discount calculation based on flash deal and regular discount
@@ -163,6 +166,14 @@ class CartController extends Controller
                         $quantity = $product_stock ? $product_stock->qty : $product->current_stock;
 
                         if($quantity < $cartItem['quantity'] + $request['quantity']){
+                            return array('status' => 0, 'view' => view('frontend.partials.outOfStockCart')->render());
+                        }
+                        else{
+                            $foundInCart = true;
+                            $cartItem['quantity'] += $request['quantity'];
+                        }
+                    } elseif ($str == null && empty($cartItem['variant'])) {
+                        if($product->digital != 1 && $product->current_stock < $cartItem['quantity'] + $request['quantity']){
                             return array('status' => 0, 'view' => view('frontend.partials.outOfStockCart')->render());
                         }
                         else{

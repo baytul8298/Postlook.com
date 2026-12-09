@@ -20,7 +20,7 @@
 <section class="aura-hero">
     <div class="container">
         <div class="row align-items-center">
-            <div class="col-lg-6 pr-lg-5 mb-5 mb-lg-0">
+            <div class="col-lg-6 pr-lg-5 mb-4 mb-lg-0">
                 <div class="aura-eyebrow">
                     {{ optional($heroSlide)->eyebrow_text ?: 'AUTUMN / WINTER 2026 COLLECTION' }}
                 </div>
@@ -30,7 +30,7 @@
                 <p class="aura-hero-subtitle">
                     {{ optional($heroSlide)->subtitle ?: 'Architectural silhouettes crafted from traceable organic cottons, extra-fine merino wool, and enduring European linens.' }}
                 </p>
-                <div class="d-flex flex-wrap align-items-center" style="gap: 12px;">
+                <div class="d-flex flex-wrap align-items-center aura-hero-cta-group" style="gap: 10px;">
                     <a href="{{ optional($heroSlide)->cta_primary_url ?: route('search') }}" class="aura-btn-dark">
                         {{ optional($heroSlide)->cta_primary_text ?: translate('Explore Collection') }}
                         <i class="las la-arrow-right"></i>
@@ -97,7 +97,7 @@
                 <h2 class="aura-section-title mb-0">{{ translate('Curated Disciplines') }}</h2>
             </div>
             <div class="col-lg-6 text-lg-right mt-2 mt-lg-0">
-                <p class="mb-0 fs-13" style="color: var(--aura-muted); max-width: 380px; margin-left: auto;">
+                <p class="mb-0 fs-13 ml-lg-auto" style="color: var(--aura-muted); max-width: 380px;">
                     {{ translate('Thoughtfully organized wardrobe essentials designed to pair effortlessly across seasons.') }}
                 </p>
             </div>

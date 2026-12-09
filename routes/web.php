@@ -41,7 +41,17 @@ Route::post('/currency', 'CurrencyController@changeCurrency')->name('currency.ch
 Route::get('/social-login/redirect/{provider}', 'Auth\LoginController@redirectToProvider')->name('social.login');
 Route::get('/social-login/{provider}/callback', 'Auth\LoginController@handleProviderCallback')->name('social.callback');
 Route::get('/users/login', 'HomeController@login')->name('user.login');
+Route::get('/login/otp', 'Auth\LoginController@showOtpForm')->name('login.otp');
+Route::post('/login/verify-otp', 'Auth\LoginController@verifyOtp')->name('login.verify_otp');
+Route::post('/login/resend-otp', 'Auth\LoginController@resendOtp')->name('login.resend_otp');
+Route::post('/login/cancel-otp', 'Auth\LoginController@cancelOtp')->name('login.cancel_otp');
+Route::post('/login/otp/send', 'Auth\LoginController@sendDirectOtp')->name('login.otp.send');
+Route::post('/login/otp/verify', 'Auth\LoginController@verifyDirectOtp')->name('login.otp.verify');
+Route::post('/login/otp/resend', 'Auth\LoginController@resendDirectOtp')->name('login.otp.resend');
 Route::get('/users/registration', 'HomeController@registration')->name('user.registration');
+Route::post('/users/registration/send-otp', 'Auth\RegisterController@sendOtp')->name('register.send_otp');
+Route::post('/users/registration/verify-otp', 'Auth\RegisterController@verifyOtp')->name('register.verify_otp');
+Route::post('/users/registration/resend-otp', 'Auth\RegisterController@resendOtp')->name('register.resend_otp');
 //Route::post('/users/login', 'HomeController@user_login')->name('user.login.submit');
 Route::post('/users/login/cart', 'HomeController@cart_login')->name('cart.login.submit');
 
@@ -85,6 +95,7 @@ Route::get('/customer-product/{slug}', 'CustomerProductController@customer_produ
 Route::get('/customer-packages', 'HomeController@premium_package_index')->name('customer_packages_list_show');
 
 Route::get('/search', 'HomeController@search')->name('search');
+Route::get('/search/suggestions', 'HomeController@searchSuggestions')->name('search.suggestions');
 Route::get('/search/brand', 'HomeController@searchBrand')->name('search_brand');
 Route::get('/search?q={search}', 'HomeController@search')->name('suggestion.search');
 Route::post('/ajax-search', 'HomeController@ajax_search')->name('search.ajax');
@@ -127,9 +138,9 @@ Route::get('/paypal/payment/cancel', 'PaypalController@getCancel')->name('paymen
 
 // SSLCOMMERZ Start
 Route::get('/sslcommerz/pay', 'PublicSslCommerzPaymentController@index');
-Route::POST('/sslcommerz/success', 'PublicSslCommerzPaymentController@success');
-Route::POST('/sslcommerz/fail', 'PublicSslCommerzPaymentController@fail');
-Route::POST('/sslcommerz/cancel', 'PublicSslCommerzPaymentController@cancel');
+Route::match(['get', 'post'], '/sslcommerz/success', 'PublicSslCommerzPaymentController@success');
+Route::match(['get', 'post'], '/sslcommerz/fail', 'PublicSslCommerzPaymentController@fail');
+Route::match(['get', 'post'], '/sslcommerz/cancel', 'PublicSslCommerzPaymentController@cancel');
 Route::POST('/sslcommerz/ipn', 'PublicSslCommerzPaymentController@ipn');
 //SSLCOMMERZ END
 
@@ -160,6 +171,9 @@ Route::get('/privacypolicy', 'HomeController@privacypolicy')->name('privacypolic
 Route::group(['middleware' => ['user', 'verified','unbanned']], function(){
 	Route::get('/dashboard', 'HomeController@dashboard')->name('dashboard');
 	Route::get('/profile', 'HomeController@profile')->name('profile');
+	Route::get('/settings', 'HomeController@customer_settings')->name('customer.settings');
+	Route::post('/customer/update-password', 'HomeController@customer_update_password')->name('customer.password.update');
+	Route::post('/customer/update-phone', 'HomeController@customer_update_phone')->name('customer.phone.update');
 	Route::post('/new-user-verification', 'HomeController@new_verify')->name('user.new.verify');
 	Route::post('/new-user-email', 'HomeController@update_email')->name('user.change.email');
 	Route::post('/customer/update-profile', 'HomeController@customer_update_profile')->name('customer.profile.update');

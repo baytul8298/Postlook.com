@@ -253,7 +253,11 @@
     <div class="aiz-main-wrapper d-flex flex-column">
 
         <!-- Header -->
-        @include('frontend.inc.nav')
+        @if(Auth::check() && Auth::user()->user_type == 'customer' && (View::hasSection('customer_panel') || request()->routeIs('dashboard', 'profile', 'customer.settings', 'addresses.*', 'purchase_history.*', 'digital_purchase_history.*', 'wishlists.*', 'wallet.*', 'support_ticket.*', 'conversations.*', 'customer_refund_request', 'earnng_point_for_user', 'affiliate.*', 'customer_products.*')))
+            @include('frontend.inc.customer_nav')
+        @else
+            @include('frontend.inc.nav')
+        @endif
 
         @yield('content')
 
@@ -309,10 +313,14 @@
 
     @include('frontend.partials.modal')
 
+    @guest
+        @include('frontend.partials.otp_login_modal')
+    @endguest
+
     @include('frontend.partials.cart_drawer')
 
     <div class="modal fade" id="addToCart">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-zoom product-modal" id="modal-size" role="document">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-zoom product-modal" id="modal-size" role="document" style="max-width: 1140px; width: 95%;">
             <div class="modal-content position-relative">
                 <div class="c-preloader text-center p-3">
                     <i class="las la-spinner la-spin la-3x"></i>
@@ -457,9 +465,21 @@
             });
         }
 
+        function syncCartBadges(count) {
+            if (count !== undefined && count !== null && count !== '') {
+                var numericCount = parseInt(count, 10) || 0;
+                $('#floating-cart-count').text(numericCount).toggleClass('d-none', numericCount <= 0);
+                $('#cart_items_sidenav').text(numericCount);
+            }
+        }
+
         function updateNavCart(){
             $.post('{{ route('cart.nav_cart') }}', {_token: AIZ.data.csrf }, function(data){
                 $('#cart_items').html(data);
+                var navCount = $.trim($('#cart_items .badge').first().text());
+                if (navCount !== '') {
+                    syncCartBadges(navCount);
+                }
             });
         }
 
@@ -497,8 +517,8 @@
         }
 
         function showAddToCartModal(id){
-            if(!$('#modal-size').hasClass('modal-lg')){
-                $('#modal-size').addClass('modal-lg');
+            if(!$('#modal-size').hasClass('modal-xl')){
+                $('#modal-size').removeClass('modal-lg').addClass('modal-xl');
             }
             $('#addToCart-modal-body').html(null);
             $('#addToCart').modal();
@@ -570,7 +590,7 @@
                        if (data.status == 1) {
                            $('#addToCart').modal('hide');
                            if (data.cart_count !== undefined) {
-                               $('#floating-cart-count').text(data.cart_count);
+                               syncCartBadges(data.cart_count);
                            }
                            if (data.drawer_html !== undefined) {
                                $('#cart-drawer-body').html(data.drawer_html);
@@ -604,7 +624,7 @@
 
         function applyDrawerResponse(data) {
             if (data.cart_count !== undefined) {
-                $('#floating-cart-count').text(data.cart_count);
+                syncCartBadges(data.cart_count);
             }
             if (data.drawer_html !== undefined) {
                 $('#cart-drawer-body').html(data.drawer_html);

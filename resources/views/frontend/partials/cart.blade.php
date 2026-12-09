@@ -1,13 +1,9 @@
-<a href="javascript:void(0)" class="d-flex align-items-center text-reset h-100" data-toggle="dropdown" data-display="static">
+@php
+    $navCartCount = Session::has('cart') ? count(Session::get('cart')) : 0;
+@endphp
+<a href="javascript:void(0)" class="d-flex align-items-center text-reset h-100 position-relative" data-toggle="dropdown" data-display="static">
     <i class="la la-shopping-cart la-2x opacity-80"></i>
-    <span class="flex-grow-1 ml-1">
-        @if(Session::has('cart'))
-            <span class="badge badge-primary badge-inline badge-pill">{{ count(Session::get('cart'))}}</span>
-        @else
-            <span class="badge badge-primary badge-inline badge-pill">0</span>
-        @endif
-        <span class="nav-box-text d-none d-xl-block opacity-70">{{translate('Cart')}}</span>
-    </span>
+    <span class="badge badge-primary badge-inline badge-pill position-absolute{{ $navCartCount > 0 ? '' : ' d-none' }}" style="top: -6px; right: -8px; font-size: 10px; line-height: 1.2; min-width: 16px;">{{ $navCartCount }}</span>
 </a>
 <div class="dropdown-menu dropdown-menu-right dropdown-menu-lg p-0 stop-propagation">
     @if(Session::has('cart'))
